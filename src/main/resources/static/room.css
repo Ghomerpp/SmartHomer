@@ -1,0 +1,215 @@
+.room-body {
+    min-height: 100vh;
+    margin: 0;
+    background: radial-gradient(circle at 18% 0%, #eef2ff 0, #f7f9fc 46%, #edf7f1 100%);
+}
+
+.room-shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 30px 38px 22px;
+    box-sizing: border-box;
+}
+
+.room-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+.room-title-wrap { display: flex; align-items: baseline; gap: 12px; }
+.room-no { font-size: 30px; font-weight: 700; letter-spacing: .02em; }
+.room-device { font-size: 12px; color: var(--text-3); }
+.room-clock {
+    font-size: 15px;
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.room-offline {
+    padding: 9px 14px;
+    border-radius: 14px;
+    background: #fff4e5;
+    color: #b4690e;
+    font-size: 12.5px;
+    text-align: center;
+}
+
+.room-main {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 0 20px;
+}
+
+/* 待机 */
+.room-standby { text-align: center; }
+.standby-icon {
+    width: 78px;
+    height: 78px;
+    margin: 0 auto 22px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .9);
+    box-shadow: 0 12px 30px rgba(16, 24, 40, .08), 0 0 0 1px var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #a1a6b0;
+}
+.standby-icon svg { width: 32px; height: 32px; }
+.room-standby h1 { margin: 0 0 10px; font-size: 27px; font-weight: 600; }
+.room-standby p { margin: 0; font-size: 14px; color: var(--text-3); }
+
+/* 入住中 */
+.room-active { width: min(900px, 100%); text-align: center; }
+.room-greeting { margin: 0 0 6px; font-size: 34px; font-weight: 600; }
+.room-welcome-sub { margin: 0 0 22px; font-size: 14px; color: var(--text-3); }
+
+.room-chat-card {
+    padding: 22px 22px 18px;
+    border-radius: 28px;
+    background: rgba(255, 255, 255, .82);
+    box-shadow: 0 22px 60px rgba(16, 24, 40, .08), 0 0 0 1px var(--border);
+    backdrop-filter: blur(8px);
+}
+
+.room-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: min(48vh, 400px);
+    min-height: 200px;
+    padding: 4px 4px 2px;
+    overflow-y: auto;
+    text-align: left;
+    scroll-behavior: smooth;
+}
+
+.room-msg { display: flex; }
+.room-msg.user { justify-content: flex-end; }
+
+.room-bubble {
+    max-width: 78%;
+    padding: 11px 16px;
+    border-radius: 18px;
+    font-size: 14px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.room-msg.assistant .room-bubble {
+    background: #fff;
+    color: var(--text);
+    border-bottom-left-radius: 6px;
+    box-shadow: 0 2px 10px rgba(16, 24, 40, .05), 0 0 0 1px var(--border);
+}
+.room-msg.user .room-bubble {
+    background: linear-gradient(135deg, #6a8bff, #4d6bfe);
+    color: #fff;
+    border-bottom-right-radius: 6px;
+    box-shadow: 0 6px 16px rgba(77, 107, 254, .22);
+}
+
+.room-bubble.is-typing {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 15px 18px;
+}
+.room-bubble.is-typing span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #b9bec9;
+    animation: room-blink 1.2s infinite ease-in-out both;
+}
+.room-bubble.is-typing span:nth-child(2) { animation-delay: .16s; }
+.room-bubble.is-typing span:nth-child(3) { animation-delay: .32s; }
+
+.room-composer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 5px 5px 5px 18px;
+    border-radius: var(--r-pill);
+    background: #f3f5f9;
+    box-shadow: inset 0 0 0 1px var(--border);
+}
+.room-composer:focus-within {
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.room-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    padding: 9px 0;
+}
+.room-input::placeholder { color: var(--text-3); }
+.room-send {
+    flex-shrink: 0;
+    padding: 9px 20px;
+    border: none;
+    border-radius: var(--r-pill);
+    background: var(--accent);
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background .15s ease, opacity .15s ease;
+}
+.room-send:hover:not(:disabled) { background: var(--accent-hover); }
+.room-send:disabled,
+.room-input:disabled { opacity: .55; cursor: not-allowed; }
+
+.room-quick {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 14px;
+}
+.room-quick button {
+    padding: 8px 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-pill);
+    background: #fff;
+    color: var(--text-2);
+    font-family: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.room-quick button:hover {
+    background: var(--accent-soft);
+    border-color: #d9e0ff;
+    color: var(--accent);
+}
+
+@keyframes room-blink {
+    0%, 80%, 100% { opacity: .3; transform: translateY(0); }
+    40% { opacity: 1; transform: translateY(-2px); }
+}
+
+.room-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--text-3);
+}
+
+@media (max-width: 640px) {
+    .room-shell { padding: 20px 18px 16px; }
+    .room-no { font-size: 24px; }
+    .room-greeting { font-size: 26px; }
+    .room-chat-card { padding: 26px 20px 22px; }
+}

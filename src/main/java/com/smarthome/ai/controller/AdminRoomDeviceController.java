@@ -1,0 +1,62 @@
+package com.smarthome.ai.controller;
+
+import com.smarthome.ai.common.result.Result;
+import com.smarthome.ai.dto.req.CreateRoomDevicesRequest;
+import com.smarthome.ai.dto.req.UpdateRoomDeviceRequest;
+import com.smarthome.ai.dto.resp.RoomDeviceBatchView;
+import com.smarthome.ai.dto.resp.RoomDeviceView;
+import com.smarthome.ai.dto.resp.RoomPairCodeView;
+import com.smarthome.ai.service.RoomDeviceService;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/admin/room-devices")
+public class AdminRoomDeviceController {
+
+    private final RoomDeviceService roomDeviceService;
+
+    public AdminRoomDeviceController(RoomDeviceService roomDeviceService) {
+        this.roomDeviceService = roomDeviceService;
+    }
+
+    @PostMapping("/batch")
+    public Result<RoomDeviceBatchView> batchCreate(@Valid @RequestBody CreateRoomDevicesRequest request) {
+        return Result.success(roomDeviceService.batchCreate(request));
+    }
+
+    @GetMapping
+    public Result<List<RoomDeviceView>> list(
+            @RequestParam(value = "hotelId", required = false) Long hotelId,
+            @RequestParam(value = "floor", required = false) String floor,
+            @RequestParam(value = "status", required = false) Integer status,
+            @RequestParam(value = "keyword", required = false) String keyword) {
+        return Result.success(roomDeviceService.list(hotelId, floor, status, keyword));
+    }
+
+    @PostMapping("/{id}/pair-code")
+    public Result<RoomPairCodeView> generatePairCode(@PathVariable("id") Long id) {
+        return Result.success(roomDeviceService.generatePairCode(id));
+    }
+
+    @PostMapping("/{id}/revoke")
+    public Result<Void> revoke(@PathVariable("id") Long id) {
+        roomDeviceService.revoke(id);
+        return Result.success(null);
+    }
+
+    @PatchMapping("/{id}")
+    public Result<RoomDeviceView> update(@PathVariable("id") Long id,
+                                         @Valid @RequestBody UpdateRoomDeviceRequest request) {
+        return Result.success(roomDeviceService.update(id, request));
+    }
+}

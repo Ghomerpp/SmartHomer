@@ -1,0 +1,47 @@
+package com.smarthome.ai.controller;
+
+import com.smarthome.ai.common.result.Result;
+import com.smarthome.ai.dto.req.UpdateDeviceRoomRequest;
+import com.smarthome.ai.dto.resp.AdminDeviceView;
+import com.smarthome.ai.dto.resp.DeviceSyncCheckView;
+import com.smarthome.ai.service.DeviceAdminService;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/admin/devices")
+public class AdminDeviceController {
+
+    private final DeviceAdminService deviceAdminService;
+
+    public AdminDeviceController(DeviceAdminService deviceAdminService) {
+        this.deviceAdminService = deviceAdminService;
+    }
+
+    @GetMapping
+    public Result<List<AdminDeviceView>> list() {
+        return Result.success(deviceAdminService.list());
+    }
+
+    @PatchMapping("/{id}")
+    public Result<AdminDeviceView> bindRoom(@PathVariable("id") Long id,
+                                            @RequestBody UpdateDeviceRoomRequest request) {
+        return Result.success(deviceAdminService.bindRoom(id, request.roomId()));
+    }
+
+    @GetMapping("/sync-check")
+    public Result<DeviceSyncCheckView> syncCheck() {
+        return Result.success(deviceAdminService.syncCheck());
+    }
+
+    @GetMapping("/ha-url")
+    public Result<String> haUrl() {
+        return Result.success(deviceAdminService.consoleUrl());
+    }
+}

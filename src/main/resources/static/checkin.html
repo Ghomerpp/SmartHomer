@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>酒店智能管家 · 办理入住</title>
+    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="frontdesk.css?v=11">
+</head>
+<body class="admin-body">
+
+<div class="login-wrap" id="authNotice" hidden>
+    <section class="login-card">
+        <div class="login-logo">智</div>
+        <h1 class="login-title">请先登录</h1>
+        <p class="login-sub">办理入住需要前台或管理员身份</p>
+        <a class="primary-btn login-btn" href="frontdesk.html">前往前台登录</a>
+    </section>
+</div>
+
+<div class="admin-page" id="checkinApp" hidden>
+    <header class="admin-header">
+        <div class="admin-brand">
+            <span class="brand-logo">智</span>
+            <span>酒店智能管家 · 办理入住</span>
+        </div>
+        <div class="admin-user">
+            <span id="staffName"></span>
+            <span id="hotelLabel"></span>
+            <a class="ghost-btn" href="floorplan.html">返回楼层图</a>
+            <button class="ghost-btn" id="logoutBtn" type="button">退出</button>
+        </div>
+    </header>
+
+    <main class="admin-main">
+        <section class="admin-card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">办理入住</h2>
+                    <p class="card-sub">选择空闲房间，填写住客信息后确认入住。</p>
+                </div>
+            </div>
+
+            <div class="fd-form">
+                <label class="fd-field">
+                    <span>房间</span>
+                    <select class="text-input" id="roomSelect"></select>
+                </label>
+                <label class="fd-field">
+                    <span>手机号</span>
+                    <input class="text-input" id="phone" type="tel" inputmode="numeric"
+                           maxlength="11" placeholder="11 位手机号">
+                    <span class="fd-hint" id="phoneHint"></span>
+                </label>
+                <label class="fd-field">
+                    <span>身份证号</span>
+                    <input class="text-input" id="idCard" type="text" maxlength="18"
+                           placeholder="身份证号（至少 17 位）">
+                </label>
+                <label class="fd-field">
+                    <span>住客姓名</span>
+                    <input class="text-input" id="displayName" type="text" placeholder="新住客请填写">
+                </label>
+                <div class="fd-field">
+                    <span>入住时间</span>
+                    <div class="dt-field" id="checkInAtField">
+                        <button class="dt-trigger" id="checkInAtBtn" type="button" aria-haspopup="dialog">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3.5" y="5" width="17" height="15.5" rx="4"/>
+                                <path d="M8 3v4M16 3v4M3.5 10h17"/>
+                            </svg>
+                            <span class="dt-value is-placeholder">选择入住时间</span>
+                        </button>
+                        <input type="hidden" id="checkInAt">
+                    </div>
+                </div>
+                <div class="fd-field">
+                    <span>住几晚</span>
+                    <div class="nights-field" id="nightsField">
+                        <button class="nights-btn" id="nightsMinus" type="button" aria-label="减少一晚">−</button>
+                        <span class="nights-value" id="nightsValue">1 晚</span>
+                        <button class="nights-btn" id="nightsPlus" type="button" aria-label="增加一晚">+</button>
+                        <input type="hidden" id="checkOutAt">
+                    </div>
+                    <span class="nights-hint" id="nightsHint"></span>
+                </div>
+                <label class="fd-field">
+                    <span>预订号</span>
+                    <input class="text-input" id="reservationId" type="text" placeholder="可选">
+                </label>
+            </div>
+
+            <label class="fd-consent">
+                <input type="checkbox" id="preferenceConsent" checked>
+                住客同意保存本次入住偏好
+            </label>
+
+            <div class="fd-actions">
+                <button class="primary-btn" id="checkInBtn" type="button">确认办理入住</button>
+            </div>
+            <div class="fd-status" id="checkInStatus"></div>
+        </section>
+    </main>
+</div>
+
+<script src="checkin.js?v=13"></script>
+</body>
+</html>

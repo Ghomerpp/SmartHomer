@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全屋智能管家</title>
+    <link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+
+<div class="app">
+
+    <!-- ============ 左侧会话栏 ============ -->
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-logo">家</div>
+            <div class="brand-text">
+                <span class="brand-name">全屋智能管家</span>
+                <span class="brand-sub">聊天 · 设备控制 · 知识问答</span>
+            </div>
+        </div>
+
+        <button class="new-chat" id="newChat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v14M5 12h14"/>
+            </svg>
+            <span>新建对话</span>
+        </button>
+
+        <button class="new-chat sync-device" id="syncDevices">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                <path d="M21 3v6h-6"/>
+            </svg>
+            <span>同步设备</span>
+        </button>
+        <div class="sync-status" id="syncStatus"></div>
+
+        <button class="new-chat sync-device" id="openKnowledge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            </svg>
+            <span>知识库</span>
+        </button>
+
+        <div class="history-wrap">
+            <div class="history-label">对话记录</div>
+            <div class="history" id="history"></div>
+        </div>
+
+        <div class="user-chip">
+            <div class="avatar avatar-me">我</div>
+            <span>本地用户</span>
+        </div>
+    </aside>
+
+    <!-- ============ 主聊天区 ============ -->
+    <main class="chat">
+
+        <header class="chat-header">
+            <span class="chat-title" id="chatTitle">新对话</span>
+
+            <div class="llm-switch" id="llmSwitch">
+                <span class="llm-dot" id="llmDot" title="大模型状态"></span>
+                <button class="llm-current" id="llmCurrent" type="button" title="切换大模型">
+                    <span id="llmCurrentText">加载中…</span>
+                    <svg class="llm-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m6 9 6 6 6-6"/>
+                    </svg>
+                </button>
+                <div class="llm-menu" id="llmMenu" hidden></div>
+                <span class="llm-status" id="llmStatus"></span>
+            </div>
+        </header>
+
+        <div class="messages" id="messages">
+
+            <!-- 空状态欢迎页 -->
+            <div class="welcome" id="welcome">
+                <div class="welcome-logo">家</div>
+                <h1 class="welcome-title">有什么可以帮您？</h1>
+                <p class="welcome-sub">可以聊天，也可以直接控制家里的设备</p>
+
+                <div class="suggestions">
+                    <button class="suggestion">把客厅主灯打开</button>
+                    <button class="suggestion">把亮度调到 70%</button>
+                    <button class="suggestion">我要睡觉了</button>
+                    <button class="suggestion">你好，你能做什么</button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ============ 输入区 ============ -->
+        <div class="composer">
+            <div class="composer-box">
+                <textarea id="input" rows="1" placeholder="告诉我你想做什么…"></textarea>
+
+                <button class="send" id="send" disabled title="发送">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 19V5M5 12l7-7 7 7"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="composer-tip">AI 会真实操作设备，请留意现场</div>
+        </div>
+
+    </main>
+
+</div>
+
+<!-- ============ 知识库管理弹层 ============ -->
+<div class="modal-mask" id="knowledgeModal" hidden>
+    <section class="knowledge-panel" role="dialog" aria-modal="true" aria-labelledby="knowledgeTitle">
+        <header class="kp-header">
+            <div>
+                <h2 class="kp-title" id="knowledgeTitle">知识库</h2>
+                <p class="kp-sub">上传文档后会自动切分并写入向量库，对话时按语义检索引用</p>
+            </div>
+            <button class="icon-btn" id="closeKnowledge" title="关闭">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round">
+                    <path d="M18 6 6 18M6 6l12 12"/>
+                </svg>
+            </button>
+        </header>
+
+        <div class="kp-upload">
+            <div class="file-field">
+                <label class="file-pick" for="kbFile">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <path d="m17 8-5-5-5 5M12 3v12"/>
+                    </svg>
+                    <span id="kbFileName">选择文件</span>
+                </label>
+                <button class="file-clear" id="kbFileClear" type="button" title="取消选择" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round">
+                        <path d="M18 6 6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <input type="file" id="kbFile" accept=".pdf,.doc,.docx,.md,.markdown,.txt" hidden>
+
+            <input class="text-input" id="kbTitle" type="text" maxlength="100"
+                   placeholder="标题（可选，默认用文件名）">
+
+            <button class="primary-btn" id="kbUpload">上传并索引</button>
+        </div>
+
+        <div class="kp-toolbar">
+            <span class="kp-status" id="kbStatus">支持 pdf / doc / docx / md / txt，最大 20MB</span>
+            <button class="ghost-btn" id="kbRefresh">刷新</button>
+        </div>
+
+        <div class="kp-list" id="kbList"></div>
+    </section>
+</div>
+
+<!-- ============ 重命名会话弹窗 ============ -->
+<div class="modal-mask" id="renameModal" hidden>
+    <section class="rename-panel" role="dialog" aria-modal="true" aria-labelledby="renameTitle">
+        <h3 class="rename-title" id="renameTitle">重命名对话</h3>
+        <input class="text-input rename-input" id="renameInput" type="text"
+               maxlength="128" placeholder="输入新的对话标题">
+        <div class="rename-actions">
+            <button class="ghost-btn" id="renameCancel" type="button">取消</button>
+            <button class="primary-btn" id="renameConfirm" type="button">确定</button>
+        </div>
+    </section>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>酒店智能管家 · 设备配对</title>
+    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="pair.css?v=1">
+</head>
+<body class="pair-body">
+
+<div class="pair-card">
+    <div class="pair-logo">智</div>
+    <h1 class="pair-title">设备配对</h1>
+    <p class="pair-sub">请输入管理员提供的 6 位配对码</p>
+
+    <input class="pair-input" id="pairCodeInput" type="text" inputmode="numeric"
+           maxlength="6" autocomplete="one-time-code" placeholder="------">
+
+    <button class="primary-btn pair-btn" id="pairBtn" type="button">确认配对</button>
+    <div class="pair-status" id="pairStatus"></div>
+
+    <p class="pair-hint">
+        配对码由管理后台生成，24 小时内有效。<br>
+        若本机已配对，将自动进入房间页。
+    </p>
+</div>
+
+<script src="pair.js?v=1"></script>
+</body>
+</html>

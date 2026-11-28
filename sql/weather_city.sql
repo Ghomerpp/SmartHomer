@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS weather_city (
+    id          BIGINT       NOT NULL AUTO_INCREMENT,
+    location_id VARCHAR(32)  NOT NULL COMMENT '和风天气 Location ID',
+    name_zh     VARCHAR(64)  NOT NULL COMMENT '地点中文名',
+    name_en     VARCHAR(128) NULL,
+    province    VARCHAR(64)  NULL COMMENT '省/直辖市',
+    city_name   VARCHAR(64)  NULL COMMENT '所属城市',
+    timezone    VARCHAR(64)  NULL,
+    latitude    DECIMAL(10, 6) NOT NULL,
+    longitude   DECIMAL(10, 6) NOT NULL,
+    adcode      VARCHAR(16)  NULL,
+    enabled     TINYINT      NOT NULL DEFAULT 1,
+    created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_weather_location (location_id),
+    KEY idx_weather_name (name_zh),
+    KEY idx_weather_city_name (city_name),
+    KEY idx_weather_province (province)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='天气城市坐标';

@@ -1,0 +1,26 @@
+-- 房间端设备（平板 / 语音盒）与配对凭证
+CREATE TABLE IF NOT EXISTS room_device (
+    id                   BIGINT      NOT NULL AUTO_INCREMENT,
+    hotel_id             BIGINT      NOT NULL,
+    room_id              BIGINT      NOT NULL,
+    device_no            VARCHAR(32) NOT NULL COMMENT '设备编号，如 501-TAB',
+    device_type          VARCHAR(16) NOT NULL DEFAULT 'TABLET' COMMENT 'TABLET/VOICE/TERMINAL',
+    name                 VARCHAR(64) DEFAULT NULL COMMENT '显示名',
+    token_hash           CHAR(64)    DEFAULT NULL COMMENT 'SHA-256(设备 Token)',
+    pair_code_hash       CHAR(64)    DEFAULT NULL COMMENT 'SHA-256(配对码)',
+    pair_code_expires_at DATETIME    DEFAULT NULL,
+    status               TINYINT     NOT NULL DEFAULT 0 COMMENT '0-未配对 1-正常 2-停用',
+    last_seen_at         DATETIME    DEFAULT NULL,
+    firmware_version     VARCHAR(32) DEFAULT NULL,
+    paired_at            DATETIME    DEFAULT NULL,
+    created_at           DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at           DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_room_device_no (hotel_id, device_no),
+    UNIQUE KEY uk_room_device_token (token_hash),
+    UNIQUE KEY uk_room_device_pair_code (pair_code_hash),
+    KEY idx_room_device_room (room_id),
+    KEY idx_room_device_status (status),
+    CONSTRAINT fk_room_device_hotel FOREIGN KEY (hotel_id) REFERENCES hotel (id),
+    CONSTRAINT fk_room_device_room FOREIGN KEY (room_id) REFERENCES room (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='房间端设备';

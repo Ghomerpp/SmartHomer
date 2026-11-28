@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>酒店智能管家 · 房间设备</title>
+    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin-body">
+
+<div class="login-wrap" id="loginView">
+    <section class="login-card">
+        <div class="login-logo">智</div>
+        <h1 class="login-title">酒店智能管家</h1>
+        <p class="login-sub">员工登录</p>
+
+        <label class="login-label">用户名</label>
+        <input class="text-input login-input" id="username" type="text" autocomplete="username">
+
+        <label class="login-label">密码</label>
+        <input class="text-input login-input" id="password" type="password" autocomplete="current-password">
+
+        <button class="primary-btn login-btn" id="loginBtn" type="button">登录</button>
+        <div class="form-error" id="loginError"></div>
+    </section>
+</div>
+
+<div class="admin-page" id="dashboard" hidden>
+    <header class="admin-header">
+        <div class="admin-brand">
+            <span class="brand-logo">智</span>
+            <span>酒店智能管家 · 管理后台</span>
+        </div>
+        <nav class="admin-nav">
+            <a href="admin.html">偏好复核</a>
+            <a href="room-devices.html" class="active">房间设备</a>
+            <a href="smart-devices.html">智能设备</a>
+        </nav>
+        <div class="admin-user">
+            <span id="staffName"></span>
+            <button class="ghost-btn" id="logoutBtn" type="button">退出</button>
+        </div>
+    </header>
+
+    <main class="admin-main">
+        <section class="rv-stats">
+            <div class="rv-stat">
+                <span>设备总数</span>
+                <strong id="statTotal">0</strong>
+            </div>
+            <div class="rv-stat">
+                <span>已配对</span>
+                <strong id="statPaired">0</strong>
+            </div>
+            <div class="rv-stat online">
+                <span>在线</span>
+                <strong id="statOnline">0</strong>
+            </div>
+            <div class="rv-stat unpaired">
+                <span>未配对</span>
+                <strong id="statUnpaired">0</strong>
+            </div>
+        </section>
+
+        <section class="admin-card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">房间设备</h2>
+                    <p class="card-sub">一台平板或语音盒对应一条设备记录，扫码配对后即可绑定房间。</p>
+                </div>
+                <button class="primary-btn" id="batchBtn" type="button">批量创建设备</button>
+            </div>
+
+            <div class="rv-toolbar">
+                <select class="text-input" id="floorFilter">
+                    <option value="">全部楼层</option>
+                </select>
+                <select class="text-input" id="statusFilter">
+                    <option value="">全部状态</option>
+                    <option value="0">未配对</option>
+                    <option value="1">正常</option>
+                    <option value="2">停用</option>
+                </select>
+                <input class="text-input" id="keyword" type="text" placeholder="搜索房号 / 设备编号">
+                <button class="ghost-btn" id="refreshBtn" type="button">刷新</button>
+            </div>
+
+            <div class="rv-table-wrap">
+                <table class="rv-table">
+                    <thead>
+                    <tr>
+                        <th>房间</th>
+                        <th>设备编号</th>
+                        <th>类型</th>
+                        <th>状态</th>
+                        <th>最后在线</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="deviceRows"></tbody>
+                </table>
+            </div>
+            <div class="rv-empty" id="emptyHint" hidden>暂无设备记录，先点击右上角「批量创建设备」。</div>
+        </section>
+    </main>
+</div>
+
+<!-- 批量创建 -->
+<div class="modal-mask" id="batchModal" hidden>
+    <section class="rename-panel">
+        <h3 class="rename-title">批量创建设备</h3>
+        <div class="modal-form">
+            <label class="form-hint">酒店 ID</label>
+            <input class="text-input" id="batchHotel" type="number" value="1">
+            <div class="form-row">
+                <div>
+                    <label class="form-hint">起始楼层</label>
+                    <input class="text-input" id="batchFloorFrom" type="number" value="5">
+                </div>
+                <div>
+                    <label class="form-hint">结束楼层</label>
+                    <input class="text-input" id="batchFloorTo" type="number" value="10">
+                </div>
+            </div>
+            <label class="form-hint">设备类型</label>
+            <select class="text-input" id="batchType">
+                <option value="TABLET">平板 TABLET</option>
+                <option value="VOICE">语音盒 VOICE</option>
+                <option value="TERMINAL">终端 TERMINAL</option>
+            </select>
+            <label class="form-hint">设备编号后缀（如 TAB → 501-TAB）</label>
+            <input class="text-input" id="batchSuffix" type="text" value="TAB" maxlength="16">
+            <div class="form-hint">已存在的设备编号会自动跳过，不会重复创建。</div>
+            <div class="form-error" id="batchStatus"></div>
+            <div class="modal-actions">
+                <button class="ghost-btn" id="batchCancel" type="button">取消</button>
+                <button class="primary-btn" id="batchConfirm" type="button">开始创建</button>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- 配对码 -->
+<div class="modal-mask" id="pairModal" hidden>
+    <section class="rename-panel">
+        <h3 class="rename-title">设备配对码</h3>
+        <p class="card-sub" id="pairTarget"></p>
+        <div class="pair-code-box">
+            <div class="pair-code" id="pairCode">------</div>
+            <div class="pair-code-meta" id="pairExpires"></div>
+        </div>
+        <ol class="pair-code-steps">
+            <li>在房间平板上打开 <strong>/pair.html</strong>。</li>
+            <li>输入上面的 6 位配对码。</li>
+            <li>配对成功后设备即可进入待机页。</li>
+        </ol>
+        <div class="form-error" id="pairStatus"></div>
+        <div class="modal-actions">
+            <button class="ghost-btn" id="copyPairCode" type="button">复制配对码</button>
+            <button class="primary-btn" id="closePairModal" type="button">完成</button>
+        </div>
+    </section>
+</div>
+
+<script src="room-devices.js?v=1"></script>
+</body>
+</html>

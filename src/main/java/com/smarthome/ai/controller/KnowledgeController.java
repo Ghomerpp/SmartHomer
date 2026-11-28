@@ -1,0 +1,69 @@
+package com.smarthome.ai.controller;
+
+import com.smarthome.ai.common.result.Result;
+import com.smarthome.ai.dto.resp.KnowledgeDocumentView;
+import com.smarthome.ai.dto.resp.KnowledgeSearchResult;
+import com.smarthome.ai.dto.resp.KnowledgeUploadResult;
+import com.smarthome.ai.service.KnowledgeDocumentService;
+import com.smarthome.ai.service.KnowledgeSearchService;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/knowledge")
+public class KnowledgeController {
+
+    private final KnowledgeDocumentService documentService;
+    private final KnowledgeSearchService searchService;
+
+    public KnowledgeController(KnowledgeDocumentService documentService,
+                               KnowledgeSearchService searchService) {
+        this.documentService = documentService;
+        this.searchService = searchService;
+    }
+
+    @PostMapping(value = "/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Result<KnowledgeUploadResult> upload(@RequestPart("file") MultipartFile file,
+                                                @RequestParam(value = "title", required = false) String title,
+                                                @RequestParam(value = "docType", required = false) String docType,
+                                                @RequestParam(value = "knowledgeBaseId", required = false) Long knowledgeBaseId) {
+        return Result.success(documentService.upload(file, title, docType, knowledgeBaseId));
+    }
+
+    @GetMapping("/documents")
+    public Result<List<KnowledgeDocumentView>> list() {
+        return Result.success(documentService.list());
+    }
+
+    @GetMapping("/documents/{id}")
+    public Result<KnowledgeDocumentView> get(@PathVariable("id") Long id) {
+        return Result.success(documentService.get(id));
+    }
+
+    @DeleteMapping("/documents/{id}")
+    public Result<Void> delete(@PathVariable("id") Long id) {
+        documentService.delete(id);
+        return Result.success();
+    }
+
+    @PostMapping("/documents/{id}/reindex")
+    public Result<KnowledgeDocumentView> reindex(@PathVariable("id") Long id) {
+        return Result.success(documentService.reindex(id));
+    }
+
+    @GetMapping("/search")
+    public Result<List<KnowledgeSearchResult>> search(@RequestParam("query") String query,
+                                                      @RequestParam(value = "topK", required = false) Integer topK) {
+        return Result.success(searchService.search(query, topK));
+    }
+}

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>房间智能助手</title>
+    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="room.css?v=2">
+</head>
+<body class="room-body">
+
+<div class="room-shell" id="roomShell">
+    <header class="room-head">
+        <div class="room-title-wrap">
+            <strong class="room-no" id="roomNo">--</strong>
+            <span class="room-device" id="deviceNo"></span>
+        </div>
+        <div class="room-clock" id="clock"></div>
+    </header>
+
+    <div class="room-offline" id="offlineBanner" hidden>网络异常，正在重试…</div>
+
+    <main class="room-main">
+        <section class="room-standby" id="standbyView" hidden>
+            <div class="standby-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="10" width="16" height="10" rx="3"/>
+                    <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+                </svg>
+            </div>
+            <h1>请先办理入住</h1>
+            <p>办理入住后即可使用房间智能助手</p>
+        </section>
+
+        <section class="room-active" id="activeView" hidden>
+            <p class="room-greeting" id="greeting">您好</p>
+            <p class="room-welcome-sub">房间智能助手已开启</p>
+
+            <div class="room-chat-card">
+                <div class="room-messages" id="roomMessages"></div>
+
+                <form class="room-composer" id="roomComposer">
+                    <input class="room-input" id="roomInput" type="text"
+                           autocomplete="off" maxlength="200" placeholder="想让我做什么？">
+                    <button class="room-send" id="roomSend" type="submit">发送</button>
+                </form>
+
+                <div class="room-quick">
+                    <button type="button" data-prompt="打开房间的灯">打开灯光</button>
+                    <button type="button" data-prompt="把空调调到 24 度">空调 24 度</button>
+                    <button type="button" data-prompt="打开窗帘">打开窗帘</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="room-foot">
+        <span id="connState">正在连接…</span>
+        <span>房间设备</span>
+    </footer>
+</div>
+
+<script src="room.js?v=2"></script>
+</body>
+</html>

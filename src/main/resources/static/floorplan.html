@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>酒店智能管家 · 楼层状态图</title>
+    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="floorplan.css?v=10">
+</head>
+<body class="admin-body">
+
+<div class="login-wrap" id="authNotice" hidden>
+    <section class="login-card">
+        <div class="login-logo">智</div>
+        <h1 class="login-title">请先登录</h1>
+        <p class="login-sub">楼层状态图需要前台或管理员身份</p>
+        <a class="primary-btn login-btn" href="frontdesk.html">前往前台登录</a>
+    </section>
+</div>
+
+<div class="admin-page" id="floorApp" hidden>
+    <header class="admin-header">
+        <div class="admin-brand">
+            <span class="brand-logo">智</span>
+            <span>酒店智能管家 · 楼层状态图</span>
+        </div>
+        <div class="admin-user">
+            <span id="staffName"></span>
+            <span id="hotelLabel"></span>
+            <button class="ghost-btn" id="logoutBtn" type="button">退出</button>
+        </div>
+    </header>
+
+    <main class="fp-main">
+        <section class="fp-head">
+            <div>
+                <h1 class="fp-title">楼层平面图</h1>
+                <p class="fp-sub">实时查看各楼层房态，点击房间查看住客信息。</p>
+            </div>
+            <div class="fp-actions">
+                <a class="primary-btn" href="checkin.html">办理入住</a>
+                <button class="primary-btn danger-primary" id="checkoutBtn" type="button">办理退房</button>
+                <button class="ghost-btn" id="refreshBtn" type="button">刷新房态</button>
+            </div>
+        </section>
+
+        <nav class="fp-floors" id="floorTabs"></nav>
+
+        <section class="fp-stats" id="stats"></section>
+
+        <section class="fp-content">
+            <div class="fp-plan-card">
+                <div class="fp-legend">
+                    <span><i class="dot dot-available"></i>空房</span>
+                    <span><i class="dot dot-occupied"></i>在住</span>
+                    <span><i class="dot dot-cleaning"></i>清洁中</span>
+                    <span><i class="dot dot-disabled"></i>停用</span>
+                </div>
+                <div class="fp-plan" id="plan"></div>
+            </div>
+
+            <aside class="fp-detail-card" id="detail">
+                <div class="fp-detail-empty">
+                    <div class="fp-detail-icon">⌂</div>
+                    <p>点击房间或公共区域查看详情</p>
+                </div>
+            </aside>
+        </section>
+    </main>
+</div>
+
+<div class="modal-mask" id="checkoutModal" hidden>
+    <section class="checkout-panel">
+        <div class="checkout-head">
+            <div>
+                <h3 class="checkout-title">办理退房</h3>
+                <p class="checkout-sub">选择一间在住房间办理退房。</p>
+            </div>
+            <button class="icon-btn" id="closeCheckoutModal" type="button" aria-label="关闭">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+        </div>
+        <div class="checkout-list" id="checkoutList"></div>
+    </section>
+</div>
+
+<script src="floorplan.js?v=10"></script>
+</body>
+</html>
