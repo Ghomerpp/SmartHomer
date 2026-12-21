@@ -24,6 +24,7 @@ public record PreferenceCandidateView(
         Long duplicateOf,
         BigDecimal duplicateScore,
         String duplicateReason,
+        String duplicateRelation,
         String duplicateContent,
         String duplicateCategory,
         LocalDateTime createdAt) {

@@ -1,6 +1,7 @@
 package com.smarthome.ai.controller;
 
 import com.smarthome.ai.common.result.Result;
+import com.smarthome.ai.dto.resp.KnowledgeDocumentPreviewView;
 import com.smarthome.ai.dto.resp.KnowledgeDocumentView;
 import com.smarthome.ai.dto.resp.KnowledgeSearchResult;
 import com.smarthome.ai.dto.resp.KnowledgeUploadResult;
@@ -48,6 +49,11 @@ public class KnowledgeController {
     @GetMapping("/documents/{id}")
     public Result<KnowledgeDocumentView> get(@PathVariable("id") Long id) {
         return Result.success(documentService.get(id));
+    }
+
+    @GetMapping("/documents/{id}/preview")
+    public Result<KnowledgeDocumentPreviewView> preview(@PathVariable("id") Long id) {
+        return Result.success(documentService.preview(id));
     }
 
     @DeleteMapping("/documents/{id}")

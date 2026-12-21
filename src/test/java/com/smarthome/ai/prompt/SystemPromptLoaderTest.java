@@ -12,6 +12,6 @@ class SystemPromptLoaderTest {
         SystemPromptLoader loader = new SystemPromptLoader(new DefaultResourceLoader());
 
         assertThat(loader.getSystemPrompt()).isNotBlank();
-        assertThat(loader.getSystemPrompt()).contains("全屋智能助手");
+        assertThat(loader.getSystemPrompt()).contains("私人智能管家");
     }
 }

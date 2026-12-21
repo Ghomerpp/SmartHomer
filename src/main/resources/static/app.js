@@ -27,6 +27,11 @@
         kbRefresh:      document.getElementById('kbRefresh'),
         kbStatus:       document.getElementById('kbStatus'),
         kbList:         document.getElementById('kbList'),
+        knowledgePreviewModal: document.getElementById('knowledgePreviewModal'),
+        closeKnowledgePreview: document.getElementById('closeKnowledgePreview'),
+        knowledgePreviewTitle: document.getElementById('knowledgePreviewTitle'),
+        knowledgePreviewMeta:  document.getElementById('knowledgePreviewMeta'),
+        knowledgePreviewBody:  document.getElementById('knowledgePreviewBody'),
 
         llmSwitch:      document.getElementById('llmSwitch'),
         llmCurrent:     document.getElementById('llmCurrent'),
@@ -869,8 +874,91 @@
 
     function closeKnowledgePanel() {
         el.knowledgeModal.hidden = true;
+        closeKnowledgePreview();
         stopKbPoll();
         el.input.focus();
+    }
+
+    function closeKnowledgePreview() {
+        if (el.knowledgePreviewModal) {
+            el.knowledgePreviewModal.hidden = true;
+        }
+    }
+
+    async function openKnowledgePreview(id) {
+        el.knowledgePreviewModal.hidden = false;
+        el.knowledgePreviewTitle.textContent = '加载中…';
+        el.knowledgePreviewMeta.textContent = '';
+        el.knowledgePreviewBody.innerHTML = '';
+        try {
+            const res = await fetch('/api/knowledge/documents/' + id + '/preview');
+            const result = await res.json();
+            if (!res.ok || result.code !== 200) {
+                throw new Error(result.message || ('HTTP ' + res.status));
+            }
+            renderKnowledgePreview(result.data || {});
+        } catch (e) {
+            el.knowledgePreviewTitle.textContent = '文档预览';
+            el.knowledgePreviewMeta.textContent = '';
+            const empty = document.createElement('div');
+            empty.className = 'kp-preview-empty';
+            empty.textContent = '加载预览失败：' + e.message;
+            el.knowledgePreviewBody.appendChild(empty);
+        }
+    }
+
+    function renderKnowledgePreview(doc) {
+        el.knowledgePreviewTitle.textContent = doc.title || doc.fileName || ('文档 #' + doc.id);
+        const metaParts = [];
+        if (doc.fileName) metaParts.push(doc.fileName);
+        const status = KB_STATUS[doc.status];
+        if (status) metaParts.push(status.text);
+        if (doc.chunkCount != null) metaParts.push((doc.chunkCount || 0) + ' 个片段');
+        if (doc.createdAt) metaParts.push(formatKbDate(doc.createdAt));
+        el.knowledgePreviewMeta.textContent = metaParts.join(' · ');
+        el.knowledgePreviewBody.innerHTML = '';
+
+        const chunks = doc.chunks || [];
+        if (!chunks.length) {
+            const empty = document.createElement('div');
+            empty.className = 'kp-preview-empty';
+            if (doc.status === 'UPLOADED' || doc.status === 'PROCESSING') {
+                empty.textContent = '文档还在索引中，完成后即可预览切块内容。';
+            } else if (doc.status === 'FAILED') {
+                empty.textContent = '文档索引失败，暂无切块内容。' + (doc.errorMessage ? ' ' + doc.errorMessage : '');
+            } else {
+                empty.textContent = '文档暂无可预览的切块内容。';
+            }
+            el.knowledgePreviewBody.appendChild(empty);
+            return;
+        }
+
+        chunks.forEach(function (chunk) {
+            const card = document.createElement('div');
+            card.className = 'kp-chunk';
+
+            const head = document.createElement('div');
+            head.className = 'kp-chunk-head';
+            const index = document.createElement('strong');
+            index.textContent = '片段 ' + ((chunk.chunkIndex != null ? chunk.chunkIndex : 0) + 1);
+            head.appendChild(index);
+            const parts = [];
+            if (chunk.charCount != null) parts.push(chunk.charCount + ' 字');
+            if (chunk.pageNo != null) parts.push('第 ' + chunk.pageNo + ' 页');
+            if (chunk.section) parts.push(chunk.section);
+            parts.forEach(function (part) {
+                const span = document.createElement('span');
+                span.textContent = part;
+                head.appendChild(span);
+            });
+
+            const content = document.createElement('pre');
+            content.className = 'kp-chunk-content';
+            content.textContent = chunk.content || '';
+
+            card.append(head, content);
+            el.knowledgePreviewBody.appendChild(card);
+        });
     }
 
     async function loadKnowledge() {
@@ -920,9 +1008,12 @@
             info.className = 'kp-item-info';
 
             const title = document.createElement('div');
-            title.className = 'kp-item-title';
+            title.className = 'kp-item-title clickable';
             title.textContent = doc.title || doc.fileName || ('文档 #' + doc.id);
-            title.title = title.textContent;
+            title.title = '点击预览文档内容';
+            title.addEventListener('click', function () {
+                openKnowledgePreview(doc.id);
+            });
 
             const meta = document.createElement('div');
             meta.className = 'kp-item-meta';
@@ -953,6 +1044,13 @@
             const actions = document.createElement('div');
             actions.className = 'kp-actions';
 
+            const preview = document.createElement('button');
+            preview.className = 'kp-action';
+            preview.textContent = '预览';
+            preview.addEventListener('click', function () {
+                openKnowledgePreview(doc.id);
+            });
+
             const reindex = document.createElement('button');
             reindex.className = 'kp-action';
             reindex.textContent = '重建';
@@ -968,7 +1066,7 @@
                 deleteKnowledge(doc.id, del);
             });
 
-            actions.append(reindex, del);
+            actions.append(preview, reindex, del);
             item.append(info, badge, actions);
             el.kbList.appendChild(item);
         });
@@ -1121,6 +1219,7 @@
     /* 知识库弹层 */
     el.openKnowledge.addEventListener('click', openKnowledgePanel);
     el.closeKnowledge.addEventListener('click', closeKnowledgePanel);
+    el.closeKnowledgePreview.addEventListener('click', closeKnowledgePreview);
     el.kbRefresh.addEventListener('click', loadKnowledge);
     el.kbUpload.addEventListener('click', uploadKnowledge);
 
@@ -1148,11 +1247,16 @@
         if (e.target === el.knowledgeModal) closeKnowledgePanel();
     });
 
+    el.knowledgePreviewModal.addEventListener('click', function (e) {
+        if (e.target === el.knowledgePreviewModal) closeKnowledgePreview();
+    });
+
     document.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape') return;
         closeLlmMenu();
         closeHistoryMenu();
         if (!el.renameModal.hidden) closeRenameModal();
+        if (!el.knowledgePreviewModal.hidden) closeKnowledgePreview();
         if (!el.knowledgeModal.hidden) closeKnowledgePanel();
     });
 

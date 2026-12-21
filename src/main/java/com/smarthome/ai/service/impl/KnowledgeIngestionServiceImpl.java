@@ -82,14 +82,15 @@ public class KnowledgeIngestionServiceImpl implements KnowledgeIngestionService 
 
             Path file = storageService.resolve(document.getStoragePath());
             String text = textExtractor.extract(file, document.getFileName());
-            List<String> chunks = chunker.split(text);
+            List<KnowledgeChunker.ChunkDraft> chunks = chunker.chunk(text);
             if (chunks.isEmpty()) {
                 throw new BusinessException(ResultCode.PARAM_ERROR, "文档没有可索引的文本");
             }
 
             List<Document> batch = new ArrayList<>();
             int chunkIndex = 0;
-            for (String content : chunks) {
+            for (KnowledgeChunker.ChunkDraft draft : chunks) {
+                String content = draft.content();
                 KnowledgeChunk chunk = new KnowledgeChunk();
                 chunk.setDocumentId(document.getId());
                 chunk.setKnowledgeBaseId(document.getKnowledgeBaseId());
@@ -98,7 +99,8 @@ public class KnowledgeIngestionServiceImpl implements KnowledgeIngestionService 
                 chunk.setContent(content);
                 chunk.setCharCount(content.length());
                 chunk.setTokenCount(content.length());
-                chunk.setMetadata(buildChunkMetadata(document, chunkIndex));
+                chunk.setSection(draft.sectionPath());
+                chunk.setMetadata(buildChunkMetadata(document, chunkIndex, draft));
                 String vectorId = KnowledgeConstants.VECTOR_ID_PREFIX + UUID.randomUUID();
                 chunk.setVectorId(vectorId);
                 chunk.setEmbeddingVersion(document.getEmbeddingVersion());
@@ -106,8 +108,8 @@ public class KnowledgeIngestionServiceImpl implements KnowledgeIngestionService 
 
                 batch.add(Document.builder()
                         .id(vectorId)
-                        .text(content)
-                        .metadata(buildVectorMetadata(document, chunk))
+                        .text(buildEmbeddingText(draft))
+                        .metadata(buildVectorMetadata(document, chunk, draft))
                         .build());
                 chunkIndex++;
 
@@ -199,11 +201,16 @@ public class KnowledgeIngestionServiceImpl implements KnowledgeIngestionService 
                 .setSql("retry_count = retry_count + 1"));
     }
 
-    private String buildChunkMetadata(KnowledgeDocument document, int chunkIndex) {
+    private String buildChunkMetadata(KnowledgeDocument document, int chunkIndex,
+                                      KnowledgeChunker.ChunkDraft draft) {
         Map<String, Object> metadata = new LinkedHashMap<>();
         metadata.put("source", document.getFileName());
         metadata.put("title", document.getTitle());
         metadata.put("chunkIndex", chunkIndex);
+        metadata.put("section", draft.sectionPath());
+        metadata.put("dayOfWeek", draft.dayOfWeek());
+        metadata.put("meal", draft.meal());
+        metadata.put("category", draft.category());
         try {
             return objectMapper.writeValueAsString(metadata);
         } catch (JsonProcessingException e) {
@@ -211,7 +218,8 @@ public class KnowledgeIngestionServiceImpl implements KnowledgeIngestionService 
         }
     }
 
-    private Map<String, Object> buildVectorMetadata(KnowledgeDocument document, KnowledgeChunk chunk) {
+    private Map<String, Object> buildVectorMetadata(KnowledgeDocument document, KnowledgeChunk chunk,
+                                                    KnowledgeChunker.ChunkDraft draft) {
         Map<String, Object> metadata = new HashMap<>();
         metadata.put("chunkId", chunk.getId());
         metadata.put("documentId", document.getId());
@@ -219,6 +227,25 @@ public class KnowledgeIngestionServiceImpl implements KnowledgeIngestionService 
         metadata.put("tenantId", document.getTenantId());
         metadata.put("title", document.getTitle());
         metadata.put("docType", document.getDocType() == null ? "" : document.getDocType());
+        if (StringUtils.hasText(draft.sectionPath())) {
+            metadata.put("section", draft.sectionPath());
+        }
+        if (StringUtils.hasText(draft.dayOfWeek())) {
+            metadata.put("dayOfWeek", draft.dayOfWeek());
+        }
+        if (StringUtils.hasText(draft.meal())) {
+            metadata.put("meal", draft.meal());
+        }
+        if (StringUtils.hasText(draft.category())) {
+            metadata.put("category", draft.category());
+        }
         return metadata;
+    }
+
+    private String buildEmbeddingText(KnowledgeChunker.ChunkDraft draft) {
+        if (!StringUtils.hasText(draft.sectionPath())) {
+            return draft.content();
+        }
+        return "[章节] " + draft.sectionPath() + "\n[内容]\n" + draft.content();
     }
 }

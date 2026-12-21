@@ -29,6 +29,7 @@ import com.smarthome.ai.mapper.PreferenceExtractionJobMapper;
 import com.smarthome.ai.mapper.StayDataRetentionMapper;
 import com.smarthome.ai.service.PreferenceDedupService;
 import com.smarthome.ai.service.PreferenceExtractionService;
+import com.smarthome.ai.service.PreferenceRelationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -74,6 +75,7 @@ public class PreferenceExtractionServiceImpl implements PreferenceExtractionServ
             8. 输出 canonicalKey，格式为“关系:对象”，使用简短稳定的中文词，例如“过敏:海鲜”“饮食:不吃辣”“房间:靠窗”。
             9. 如果新偏好与“已有正式偏好”中的某一条是同一件事，把对应 ID 填到 duplicateOf；否则 duplicateOf 为 null。
             10. 不要因为措辞不同就输出两条；同义表达必须合并。
+            11. 如果同一住客的过敏对象存在上下位关系，例如 虾 ⊂ 海鲜 ⊂ 海产品，合并为更宽泛的一条，并在 evidence 中保留所有原话；不要输出多条上下位重复。
             输出格式：
             {"insights":[{"category":"餐饮","content":"住客希望早餐在 07:30","canonicalKey":"饮食:早餐时间","duplicateOf":null,"confidence":0.95,"sensitivity":"NORMAL","evidence":"我明天七点半吃早餐","sourceMessageIds":[123]}]}
             """;
@@ -89,6 +91,7 @@ public class PreferenceExtractionServiceImpl implements PreferenceExtractionServ
     private final LlmClient llmClient;
     private final LlmConfigService llmConfigService;
     private final PreferenceDedupService dedupService;
+    private final PreferenceRelationService relationService;
     private final ObjectMapper objectMapper;
 
     public PreferenceExtractionServiceImpl(GuestProperties properties,
@@ -102,6 +105,7 @@ public class PreferenceExtractionServiceImpl implements PreferenceExtractionServ
                                            LlmClient llmClient,
                                            LlmConfigService llmConfigService,
                                            PreferenceDedupService dedupService,
+                                           PreferenceRelationService relationService,
                                            ObjectMapper objectMapper) {
         this.properties = properties;
         this.jobMapper = jobMapper;
@@ -114,6 +118,7 @@ public class PreferenceExtractionServiceImpl implements PreferenceExtractionServ
         this.llmClient = llmClient;
         this.llmConfigService = llmConfigService;
         this.dedupService = dedupService;
+        this.relationService = relationService;
         this.objectMapper = objectMapper;
     }
 
@@ -331,9 +336,10 @@ public class PreferenceExtractionServiceImpl implements PreferenceExtractionServ
                                 stay.getGuestId(), target.getId(), content);
                         continue;
                     }
+                    String relation = relationService.infer(canonical, target.getCanonicalKey());
                     duplicate = new PreferenceDedupService.DuplicateMatch(
                             PreferenceDedupService.STATUS_SUSPECT,
-                            target.getId(), BigDecimal.ONE, "MODEL_DUPLICATE",
+                            target.getId(), BigDecimal.ONE, "MODEL_DUPLICATE", relation,
                             target.getContent(), target.getCategory(), target.getSensitivity());
                 }
             }
@@ -353,8 +359,8 @@ public class PreferenceExtractionServiceImpl implements PreferenceExtractionServ
                 duplicate = new PreferenceDedupService.DuplicateMatch(
                         PreferenceDedupService.STATUS_SUSPECT,
                         duplicate.duplicateOf(), BigDecimal.ONE, "CANONICAL_HIGH",
-                        duplicate.targetContent(), duplicate.targetCategory(),
-                        duplicate.targetSensitivity());
+                        duplicate.relation(), duplicate.targetContent(),
+                        duplicate.targetCategory(), duplicate.targetSensitivity());
             }
 
             GuestInsightCandidate candidate = new GuestInsightCandidate();
@@ -368,6 +374,7 @@ public class PreferenceExtractionServiceImpl implements PreferenceExtractionServ
             candidate.setDuplicateScore(duplicate.score());
             candidate.setDuplicateStatus(duplicate.status());
             candidate.setDuplicateReason(duplicate.reason());
+            candidate.setDuplicateRelation(duplicate.relation());
             candidate.setConfidence(confidence);
             candidate.setSensitivity(sensitivity);
             candidate.setEvidenceJson(toEvidenceJson(evidence));

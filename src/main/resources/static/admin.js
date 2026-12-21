@@ -193,9 +193,13 @@
             MODEL_SAME: '模型确认同义',
             MODEL_CONFLICT: '模型确认冲突',
             VECTOR_SIMILAR: '向量相似',
-            CONFIRM_UNAVAILABLE: '二次确认不可用'
+            CONFIRM_UNAVAILABLE: '二次确认不可用',
+            SPECIALIZATION: '上下位关系：新偏好更具体',
+            GENERALIZATION: '上下位关系：新偏好更宽泛'
         };
-        if (item.duplicateReason) {
+        if (item.duplicateRelation) {
+            text += ' · ' + (reasons[item.duplicateRelation] || item.duplicateRelation);
+        } else if (item.duplicateReason) {
             text += ' · ' + (reasons[item.duplicateReason] || item.duplicateReason);
         }
         box.textContent = text;

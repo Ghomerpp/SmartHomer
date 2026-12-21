@@ -6,11 +6,15 @@ import com.smarthome.ai.common.constant.KnowledgeConstants;
 import com.smarthome.ai.common.exception.BusinessException;
 import com.smarthome.ai.common.result.ResultCode;
 import com.smarthome.ai.config.KnowledgeProperties;
+import com.smarthome.ai.dto.resp.KnowledgeChunkPreviewView;
+import com.smarthome.ai.dto.resp.KnowledgeDocumentPreviewView;
 import com.smarthome.ai.dto.resp.KnowledgeDocumentView;
 import com.smarthome.ai.dto.resp.KnowledgeUploadResult;
 import com.smarthome.ai.entity.KnowledgeBase;
+import com.smarthome.ai.entity.KnowledgeChunk;
 import com.smarthome.ai.entity.KnowledgeDocument;
 import com.smarthome.ai.mapper.KnowledgeBaseMapper;
+import com.smarthome.ai.mapper.KnowledgeChunkMapper;
 import com.smarthome.ai.mapper.KnowledgeDocumentMapper;
 import com.smarthome.ai.service.KnowledgeDocumentService;
 import com.smarthome.ai.service.KnowledgeStorageService;
@@ -32,17 +36,20 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
 
     private final KnowledgeDocumentMapper documentMapper;
     private final KnowledgeBaseMapper knowledgeBaseMapper;
+    private final KnowledgeChunkMapper chunkMapper;
     private final KnowledgeStorageService storageService;
     private final KnowledgeTaskService taskService;
     private final KnowledgeProperties properties;
 
     public KnowledgeDocumentServiceImpl(KnowledgeDocumentMapper documentMapper,
                                         KnowledgeBaseMapper knowledgeBaseMapper,
+                                        KnowledgeChunkMapper chunkMapper,
                                         KnowledgeStorageService storageService,
                                         KnowledgeTaskService taskService,
                                         KnowledgeProperties properties) {
         this.documentMapper = documentMapper;
         this.knowledgeBaseMapper = knowledgeBaseMapper;
+        this.chunkMapper = chunkMapper;
         this.storageService = storageService;
         this.taskService = taskService;
         this.properties = properties;
@@ -115,6 +122,31 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
             throw new BusinessException(ResultCode.NOT_FOUND, "知识文档不存在");
         }
         return toView(document);
+    }
+
+    @Override
+    public KnowledgeDocumentPreviewView preview(Long id) {
+        KnowledgeDocument document = documentMapper.selectById(id);
+        if (document == null || KnowledgeConstants.STATUS_DELETED.equals(document.getStatus())) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "知识文档不存在或已删除");
+        }
+        List<KnowledgeChunk> chunks = chunkMapper.selectList(new LambdaQueryWrapper<KnowledgeChunk>()
+                .eq(KnowledgeChunk::getDocumentId, id)
+                .orderByAsc(KnowledgeChunk::getChunkIndex));
+        List<KnowledgeChunkPreviewView> views = chunks == null ? List.of() : chunks.stream()
+                .map(chunk -> new KnowledgeChunkPreviewView(
+                        chunk.getId(),
+                        chunk.getChunkIndex(),
+                        chunk.getContent(),
+                        chunk.getCharCount(),
+                        chunk.getPageNo(),
+                        chunk.getSection()))
+                .toList();
+        return new KnowledgeDocumentPreviewView(
+                document.getId(), document.getTitle(), document.getFileName(),
+                document.getDocType(), document.getStatus(), document.getChunkCount(),
+                document.getErrorMessage(), document.getCreatedAt(),
+                document.getProcessingFinishedAt(), views);
     }
 
     @Override

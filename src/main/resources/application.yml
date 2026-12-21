@@ -105,7 +105,7 @@ knowledge:
   max-file-size-mb: ${KNOWLEDGE_MAX_FILE_SIZE_MB:20}
   chunk-max-chars: ${KNOWLEDGE_CHUNK_MAX_CHARS:800}
   chunk-overlap-chars: ${KNOWLEDGE_CHUNK_OVERLAP_CHARS:100}
-  search-top-k: ${KNOWLEDGE_SEARCH_TOP_K:5}
+  search-top-k: ${KNOWLEDGE_SEARCH_TOP_K:8}
   similarity-threshold: ${KNOWLEDGE_SIMILARITY_THRESHOLD:0.0}
   worker-enabled: ${KNOWLEDGE_WORKER_ENABLED:true}
   worker-batch-size: ${KNOWLEDGE_WORKER_BATCH_SIZE:2}
@@ -137,6 +137,24 @@ guest:
   dedup-confirm-enabled: ${GUEST_DEDUP_CONFIRM_ENABLED:true}
   extraction-interval-ms: ${GUEST_EXTRACTION_INTERVAL_MS:30000}
   extraction-initial-delay-ms: ${GUEST_EXTRACTION_INITIAL_DELAY_MS:15000}
+
+preference:
+  queue:
+    enabled: ${PREFERENCE_QUEUE_ENABLED:true}
+    stream-key: ${PREFERENCE_QUEUE_STREAM:preference:extract:stream}
+    dead-stream-key: ${PREFERENCE_QUEUE_DEAD_STREAM:preference:extract:dead}
+    group: ${PREFERENCE_QUEUE_GROUP:preference-workers}
+    consumer-prefix: ${PREFERENCE_QUEUE_CONSUMER_PREFIX:worker}
+    batch-size: ${PREFERENCE_QUEUE_BATCH_SIZE:4}
+    poll-interval-ms: ${PREFERENCE_QUEUE_POLL_INTERVAL_MS:1000}
+    poll-block-ms: ${PREFERENCE_QUEUE_POLL_BLOCK_MS:500}
+    thread-core: ${PREFERENCE_QUEUE_THREAD_CORE:4}
+    thread-max: ${PREFERENCE_QUEUE_THREAD_MAX:4}
+    queue-capacity: ${PREFERENCE_QUEUE_CAPACITY:100}
+    model-concurrency: ${PREFERENCE_QUEUE_MODEL_CONCURRENCY:4}
+    recovery-interval-ms: ${PREFERENCE_QUEUE_RECOVERY_INTERVAL_MS:300000}
+    running-timeout-minutes: ${PREFERENCE_QUEUE_RUNNING_TIMEOUT_MINUTES:10}
+    fallback-older-than-seconds: ${PREFERENCE_QUEUE_FALLBACK_OLDER_THAN_SECONDS:120}
 
 weather:
   base-url: ${WEATHER_BASE_URL:https://wttr.in}

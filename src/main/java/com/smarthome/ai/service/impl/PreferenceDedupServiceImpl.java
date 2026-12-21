@@ -13,6 +13,7 @@ import com.smarthome.ai.entity.GuestPreference;
 import com.smarthome.ai.mapper.GuestInsightCandidateMapper;
 import com.smarthome.ai.mapper.GuestPreferenceMapper;
 import com.smarthome.ai.service.PreferenceDedupService;
+import com.smarthome.ai.service.PreferenceRelationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.embedding.EmbeddingModel;
@@ -50,6 +51,7 @@ public class PreferenceDedupServiceImpl implements PreferenceDedupService {
     private final EmbeddingModel embeddingModel;
     private final LlmClient llmClient;
     private final GuestProperties properties;
+    private final PreferenceRelationService relationService;
     private final ObjectMapper objectMapper;
 
     public PreferenceDedupServiceImpl(GuestPreferenceMapper preferenceMapper,
@@ -57,12 +59,14 @@ public class PreferenceDedupServiceImpl implements PreferenceDedupService {
                                       EmbeddingModel embeddingModel,
                                       LlmClient llmClient,
                                       GuestProperties properties,
+                                      PreferenceRelationService relationService,
                                       ObjectMapper objectMapper) {
         this.preferenceMapper = preferenceMapper;
         this.candidateMapper = candidateMapper;
         this.embeddingModel = embeddingModel;
         this.llmClient = llmClient;
         this.properties = properties;
+        this.relationService = relationService;
         this.objectMapper = objectMapper;
     }
 
@@ -78,7 +82,12 @@ public class PreferenceDedupServiceImpl implements PreferenceDedupService {
 
         for (GuestPreference preference : active) {
             if (canonical.equals(preference.getCanonicalKey())) {
-                return match(STATUS_DUPLICATE, preference, BigDecimal.ONE, "CANONICAL");
+                return match(STATUS_DUPLICATE, preference, BigDecimal.ONE, "CANONICAL", null);
+            }
+            String relation = relationService.infer(canonical, preference.getCanonicalKey());
+            if (PreferenceRelationService.SPECIALIZATION.equals(relation)
+                    || PreferenceRelationService.GENERALIZATION.equals(relation)) {
+                return match(STATUS_SUSPECT, preference, BigDecimal.ONE, relation, relation);
             }
         }
 
@@ -89,7 +98,7 @@ public class PreferenceDedupServiceImpl implements PreferenceDedupService {
                 .notIn(GuestInsightCandidate::getStatus, CANDIDATE_REJECTED, CANDIDATE_MERGED));
         if (candidateExists != null && candidateExists > 0) {
             return new DuplicateMatch(STATUS_CANDIDATE_DUPLICATE, null, BigDecimal.ONE,
-                    "CANDIDATE_CANONICAL", null, null, null);
+                    "CANDIDATE_CANONICAL", null, null, null, null);
         }
 
         if (active.isEmpty()) {
@@ -121,20 +130,20 @@ public class PreferenceDedupServiceImpl implements PreferenceDedupService {
 
         BigDecimal score = BigDecimal.valueOf(bestScore).setScale(4, RoundingMode.HALF_UP);
         if (!properties.isDedupConfirmEnabled()) {
-            return match(STATUS_SUSPECT, best, score, "VECTOR_SIMILAR");
+            return match(STATUS_SUSPECT, best, score, "VECTOR_SIMILAR", null);
         }
 
         String decision = confirm(content, best.getContent());
         if ("SAME".equals(decision)) {
-            return match(STATUS_SUSPECT, best, score, "MODEL_SAME");
+            return match(STATUS_SUSPECT, best, score, "MODEL_SAME", null);
         }
         if ("CONFLICT".equals(decision)) {
-            return match(STATUS_CONFLICT, best, score, "MODEL_CONFLICT");
+            return match(STATUS_CONFLICT, best, score, "MODEL_CONFLICT", null);
         }
         if ("DIFFERENT".equals(decision)) {
             return DuplicateMatch.none();
         }
-        return match(STATUS_SUSPECT, best, score, "CONFIRM_UNAVAILABLE");
+        return match(STATUS_SUSPECT, best, score, "CONFIRM_UNAVAILABLE", null);
     }
 
     @Override
@@ -245,8 +254,8 @@ public class PreferenceDedupServiceImpl implements PreferenceDedupService {
     }
 
     private DuplicateMatch match(String status, GuestPreference target,
-                                 BigDecimal score, String reason) {
-        return new DuplicateMatch(status, target.getId(), score, reason,
+                                 BigDecimal score, String reason, String relation) {
+        return new DuplicateMatch(status, target.getId(), score, reason, relation,
                 target.getContent(), target.getCategory(), target.getSensitivity());
     }
 

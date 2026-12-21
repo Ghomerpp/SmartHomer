@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>全屋智能管家</title>
-    <link rel="stylesheet" href="style.css?v=2">
+    <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -166,6 +166,25 @@
     </section>
 </div>
 
+<!-- ============ 知识库文档预览弹层 ============ -->
+<div class="modal-mask" id="knowledgePreviewModal" hidden>
+    <section class="knowledge-preview-panel" role="dialog" aria-modal="true" aria-labelledby="knowledgePreviewTitle">
+        <header class="kp-header">
+            <div>
+                <h2 class="kp-title" id="knowledgePreviewTitle">文档预览</h2>
+                <p class="kp-sub" id="knowledgePreviewMeta"></p>
+            </div>
+            <button class="icon-btn" id="closeKnowledgePreview" title="关闭">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round">
+                    <path d="M18 6 6 18M6 6l12 12"/>
+                </svg>
+            </button>
+        </header>
+        <div class="kp-preview-body" id="knowledgePreviewBody"></div>
+    </section>
+</div>
+
 <!-- ============ 重命名会话弹窗 ============ -->
 <div class="modal-mask" id="renameModal" hidden>
     <section class="rename-panel" role="dialog" aria-modal="true" aria-labelledby="renameTitle">
@@ -179,6 +198,6 @@
     </section>
 </div>
 
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

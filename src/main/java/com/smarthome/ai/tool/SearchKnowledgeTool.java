@@ -32,7 +32,7 @@ public class SearchKnowledgeTool implements BaseTool {
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 10,
-                  "description": "返回的知识片段数量，默认 5"
+                  "description": "返回的知识片段数量，默认 8"
                 }
               },
               "required": ["query"]
@@ -56,7 +56,8 @@ public class SearchKnowledgeTool implements BaseTool {
     @Override
     public String getToolDescription() {
         return "检索本地知识库（用户上传的 PDF/Markdown/TXT 等文档）。"
-                + "当用户询问文档内容、酒店规则、手册、FAQ、政策等知识类问题时使用。"
+                + "当用户询问文档内容、酒店规则、手册、FAQ、政策、菜单等知识类问题时使用。"
+                + "询问某天菜单时，query 尽量带上星期和餐段，例如：周三 早餐 午餐 晚餐 完整菜单。"
                 + "回答必须基于检索结果，并标注来源。";
     }
 

@@ -42,12 +42,13 @@ public interface PreferenceDedupService {
                           Long duplicateOf,
                           BigDecimal score,
                           String reason,
+                          String relation,
                           String targetContent,
                           String targetCategory,
                           String targetSensitivity) {
 
         public static DuplicateMatch none() {
-            return new DuplicateMatch(STATUS_NONE, null, null, null, null, null, null);
+            return new DuplicateMatch(STATUS_NONE, null, null, null, null, null, null, null);
         }
 
         public boolean isDuplicate() {

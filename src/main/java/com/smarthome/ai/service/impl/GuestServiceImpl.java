@@ -20,6 +20,7 @@ import com.smarthome.ai.entity.Hotel;
 import com.smarthome.ai.entity.PreferenceExtractionJob;
 import com.smarthome.ai.entity.Room;
 import com.smarthome.ai.entity.StayDataRetention;
+import com.smarthome.ai.event.PreferenceJobCreatedEvent;
 import com.smarthome.ai.mapper.ChatSessionMapper;
 import com.smarthome.ai.mapper.GuestMapper;
 import com.smarthome.ai.mapper.GuestMembershipMapper;
@@ -33,6 +34,7 @@ import com.smarthome.ai.service.ChatService;
 import com.smarthome.ai.service.GuestService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -63,6 +65,7 @@ public class GuestServiceImpl implements GuestService {
     private final GuestIdentityHasher hasher;
     private final GuestProperties properties;
     private final ChatService chatService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public GuestServiceImpl(GuestMapper guestMapper,
                             GuestMembershipMapper membershipMapper,
@@ -75,7 +78,8 @@ public class GuestServiceImpl implements GuestService {
                             ChatSessionMapper chatSessionMapper,
                             GuestIdentityHasher hasher,
                             GuestProperties properties,
-                            ChatService chatService) {
+                            ChatService chatService,
+                            ApplicationEventPublisher eventPublisher) {
         this.guestMapper = guestMapper;
         this.membershipMapper = membershipMapper;
         this.stayMapper = stayMapper;
@@ -88,6 +92,7 @@ public class GuestServiceImpl implements GuestService {
         this.hasher = hasher;
         this.properties = properties;
         this.chatService = chatService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -267,6 +272,8 @@ public class GuestServiceImpl implements GuestService {
                 job.setStatus("PENDING");
                 job.setAttempts(0);
                 extractionJobMapper.insert(job);
+                eventPublisher.publishEvent(new PreferenceJobCreatedEvent(
+                        job.getId(), stayId, stay.getGuestId()));
             }
             extractionScheduled = true;
         }

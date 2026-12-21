@@ -21,6 +21,7 @@ public class GuestInsightCandidate {
     private BigDecimal duplicateScore;
     private String duplicateStatus;
     private String duplicateReason;
+    private String duplicateRelation;
     private BigDecimal confidence;
     private String sensitivity;
     private String evidenceJson;
@@ -57,6 +58,8 @@ public class GuestInsightCandidate {
     public void setDuplicateStatus(String duplicateStatus) { this.duplicateStatus = duplicateStatus; }
     public String getDuplicateReason() { return duplicateReason; }
     public void setDuplicateReason(String duplicateReason) { this.duplicateReason = duplicateReason; }
+    public String getDuplicateRelation() { return duplicateRelation; }
+    public void setDuplicateRelation(String duplicateRelation) { this.duplicateRelation = duplicateRelation; }
     public BigDecimal getConfidence() { return confidence; }
     public void setConfidence(BigDecimal confidence) { this.confidence = confidence; }
     public String getSensitivity() { return sensitivity; }

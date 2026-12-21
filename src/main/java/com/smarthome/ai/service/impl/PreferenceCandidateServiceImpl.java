@@ -25,6 +25,7 @@ import com.smarthome.ai.mapper.GuestStayMapper;
 import com.smarthome.ai.service.PreferenceCandidateService;
 import com.smarthome.ai.service.PreferenceDedupService;
 import com.smarthome.ai.service.PreferenceExtractionService;
+import com.smarthome.ai.service.PreferenceRelationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -295,6 +296,7 @@ public class PreferenceCandidateServiceImpl implements PreferenceCandidateServic
     private void mergeCandidateIntoPreference(GuestInsightCandidate candidate,
                                              GuestPreference target,
                                              Long staffId) {
+        String oldContent = target.getContent();
         target.setEvidenceJson(mergeEvidence(target.getEvidenceJson(), candidate.getEvidenceJson()));
         BigDecimal confidence = target.getConfidence() == null
                 ? candidate.getConfidence() : target.getConfidence();
@@ -306,14 +308,24 @@ public class PreferenceCandidateServiceImpl implements PreferenceCandidateServic
         if (stricter(candidate.getSensitivity(), target.getSensitivity())) {
             target.setSensitivity(candidate.getSensitivity());
         }
+        // 新偏好更宽泛时，正式偏好升级为更宽泛的表述；更具体时保留原有宽泛表述
+        if (PreferenceRelationService.GENERALIZATION.equals(candidate.getDuplicateRelation())
+                && StringUtils.hasText(candidate.getContent())) {
+            target.setContent(candidate.getContent());
+            target.setCanonicalKey(candidate.getCanonicalKey());
+            if (StringUtils.hasText(candidate.getCategory())) {
+                target.setCategory(candidate.getCategory());
+            }
+            dedupService.refresh(target);
+        }
         preferenceMapper.updateById(target);
 
         GuestPreferenceHistory history = new GuestPreferenceHistory();
         history.setPreferenceId(target.getId());
         history.setGuestId(target.getGuestId());
         history.setStayId(candidate.getStayId());
-        history.setOldContent(target.getContent());
-        history.setNewContent(candidate.getContent());
+        history.setOldContent(oldContent);
+        history.setNewContent(target.getContent());
         history.setChangeType("MERGE");
         history.setChangedBy(staffId);
         historyMapper.insert(history);
@@ -427,6 +439,7 @@ public class PreferenceCandidateServiceImpl implements PreferenceCandidateServic
                 c.getReviewNote(),
                 c.getDuplicateStatus() == null ? PreferenceDedupService.STATUS_NONE : c.getDuplicateStatus(),
                 c.getDuplicateOf(), c.getDuplicateScore(), c.getDuplicateReason(),
+                c.getDuplicateRelation(),
                 duplicate == null ? null : duplicate.getContent(),
                 duplicate == null ? null : duplicate.getCategory(),
                 c.getCreatedAt());

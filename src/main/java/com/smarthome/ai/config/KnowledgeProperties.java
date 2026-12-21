@@ -9,7 +9,7 @@ public class KnowledgeProperties {
     private long maxFileSizeMb = 20;
     private int chunkMaxChars = 800;
     private int chunkOverlapChars = 100;
-    private int searchTopK = 5;
+    private int searchTopK = 8;
     private double similarityThreshold = 0.0;
     private boolean workerEnabled = true;
     private int workerBatchSize = 2;

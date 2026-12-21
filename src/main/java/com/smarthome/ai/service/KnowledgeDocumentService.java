@@ -1,5 +1,6 @@
 package com.smarthome.ai.service;
 
+import com.smarthome.ai.dto.resp.KnowledgeDocumentPreviewView;
 import com.smarthome.ai.dto.resp.KnowledgeDocumentView;
 import com.smarthome.ai.dto.resp.KnowledgeUploadResult;
 import org.springframework.web.multipart.MultipartFile;
@@ -13,6 +14,8 @@ public interface KnowledgeDocumentService {
     List<KnowledgeDocumentView> list();
 
     KnowledgeDocumentView get(Long id);
+
+    KnowledgeDocumentPreviewView preview(Long id);
 
     void delete(Long id);
 
