@@ -11,6 +11,11 @@
         loginError: document.getElementById('loginError'),
     };
 
+    function nextPage() {
+        const next = new URLSearchParams(window.location.search).get('next');
+        return next === 'cleaner.html' ? 'cleaner.html' : 'floorplan.html';
+    }
+
     async function login() {
         const username = el.username.value.trim();
         const password = el.password.value;
@@ -33,7 +38,7 @@
             }
             localStorage.setItem(TOKEN_KEY, result.data.token);
             localStorage.setItem(STAFF_KEY, JSON.stringify(result.data.staff));
-            window.location.replace('/floorplan.html');
+            window.location.replace(nextPage());
         } catch (e) {
             el.loginError.textContent = e.message;
         } finally {
@@ -53,7 +58,7 @@
             const result = await res.json();
             if (res.ok && result && result.code === 200) {
                 localStorage.setItem(STAFF_KEY, JSON.stringify(result.data));
-                window.location.replace('/floorplan.html');
+                window.location.replace(nextPage());
                 return;
             }
         } catch (e) {

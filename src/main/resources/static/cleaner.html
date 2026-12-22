@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>酒店智能管家 · 清洁工端</title>
+    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="admin.css?v=3">
+    <link rel="stylesheet" href="floorplan.css?v=10">
+    <link rel="stylesheet" href="cleaner.css?v=3">
+</head>
+<body class="admin-body cleaner-mode">
+
+<div class="login-wrap" id="authNotice" hidden>
+    <section class="login-card">
+        <div class="login-logo">智</div>
+        <h1 class="login-title">请先登录</h1>
+        <p class="login-sub">清洁工工作台需要员工身份</p>
+        <a class="primary-btn login-btn" href="frontdesk.html?next=cleaner.html">前往登录</a>
+    </section>
+</div>
+
+<div class="admin-page" id="floorApp" hidden>
+    <header class="admin-header">
+        <div class="admin-brand">
+            <span class="brand-logo">智</span>
+            <span>酒店智能管家 · 清洁工端</span>
+        </div>
+        <div class="admin-user">
+            <span id="staffName"></span>
+            <span id="hotelLabel"></span>
+            <button class="ghost-btn" id="logoutBtn" type="button">退出</button>
+        </div>
+    </header>
+
+    <main class="fp-main">
+        <section class="fp-head">
+            <div>
+                <h1 class="fp-title">楼层平面图</h1>
+                <p class="fp-sub">查看待清洁房间，下方列表按清洁顺序排列：预约按预约时间，其余按请求时间。</p>
+            </div>
+            <div class="fp-actions">
+                <button class="ghost-btn" id="refreshBtn" type="button">刷新房态</button>
+            </div>
+        </section>
+
+        <nav class="fp-floors" id="floorTabs"></nav>
+
+        <section class="fp-stats" id="stats"></section>
+
+        <section class="fp-content">
+            <div class="fp-plan-card">
+                <div class="fp-legend">
+                    <span><i class="dot dot-available"></i>空房</span>
+                    <span><i class="dot dot-occupied"></i>在住</span>
+                    <span><i class="dot dot-cleaning"></i>待清洁 / 退房打扫</span>
+                    <span><i class="dot dot-disabled"></i>停用</span>
+                </div>
+                <div class="fp-plan" id="plan"></div>
+            </div>
+
+            <aside class="fp-detail-card" id="detail">
+                <div class="fp-detail-empty">
+                    <div class="fp-detail-icon">⌂</div>
+                    <p>点击房间或公共区域查看详情</p>
+                </div>
+            </aside>
+        </section>
+
+        <section class="cleaner-list-card">
+            <div class="cleaner-list-head">
+                <h2>待清洁列表</h2>
+                <span id="cleanerCount">0 间</span>
+            </div>
+            <div class="cleaner-list" id="cleanerList"></div>
+        </section>
+    </main>
+</div>
+
+<script src="floorplan.js?v=13"></script>
+</body>
+</html>

@@ -16,7 +16,8 @@ public class KnowledgeAsyncConfig {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         executor.setCorePoolSize(1);
         executor.setMaxPoolSize(2);
-        executor.setQueueCapacity(50);
+        // 核心 1 线程；队列满 8 个后，后续任务才创建第 2 个线程
+        executor.setQueueCapacity(8);
         executor.setThreadNamePrefix("knowledge-ingest-");
         executor.initialize();
         return executor;

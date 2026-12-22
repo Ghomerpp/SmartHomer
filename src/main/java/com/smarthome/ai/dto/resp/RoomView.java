@@ -12,5 +12,7 @@ public record RoomView(
         Long activeStayId,
         String guestName,
         LocalDateTime checkInAt,
-        LocalDateTime checkOutAt) {
+        LocalDateTime checkOutAt,
+        String cleaningSource,
+        LocalDateTime cleaningScheduledAt) {
 }

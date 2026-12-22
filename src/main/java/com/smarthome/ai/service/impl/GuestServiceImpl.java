@@ -19,6 +19,7 @@ import com.smarthome.ai.entity.GuestStay;
 import com.smarthome.ai.entity.Hotel;
 import com.smarthome.ai.entity.PreferenceExtractionJob;
 import com.smarthome.ai.entity.Room;
+import com.smarthome.ai.entity.RoomCleaningRequest;
 import com.smarthome.ai.entity.StayDataRetention;
 import com.smarthome.ai.event.PreferenceJobCreatedEvent;
 import com.smarthome.ai.mapper.ChatSessionMapper;
@@ -28,9 +29,11 @@ import com.smarthome.ai.mapper.GuestConsentMapper;
 import com.smarthome.ai.mapper.GuestStayMapper;
 import com.smarthome.ai.mapper.HotelMapper;
 import com.smarthome.ai.mapper.PreferenceExtractionJobMapper;
+import com.smarthome.ai.mapper.RoomCleaningRequestMapper;
 import com.smarthome.ai.mapper.RoomMapper;
 import com.smarthome.ai.mapper.StayDataRetentionMapper;
 import com.smarthome.ai.service.ChatService;
+import com.smarthome.ai.service.CleaningService;
 import com.smarthome.ai.service.GuestService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -59,12 +62,14 @@ public class GuestServiceImpl implements GuestService {
     private final GuestConsentMapper consentMapper;
     private final HotelMapper hotelMapper;
     private final RoomMapper roomMapper;
+    private final RoomCleaningRequestMapper cleaningRequestMapper;
     private final StayDataRetentionMapper retentionMapper;
     private final PreferenceExtractionJobMapper extractionJobMapper;
     private final ChatSessionMapper chatSessionMapper;
     private final GuestIdentityHasher hasher;
     private final GuestProperties properties;
     private final ChatService chatService;
+    private final CleaningService cleaningService;
     private final ApplicationEventPublisher eventPublisher;
 
     public GuestServiceImpl(GuestMapper guestMapper,
@@ -73,12 +78,14 @@ public class GuestServiceImpl implements GuestService {
                             GuestConsentMapper consentMapper,
                             HotelMapper hotelMapper,
                             RoomMapper roomMapper,
+                            RoomCleaningRequestMapper cleaningRequestMapper,
                             StayDataRetentionMapper retentionMapper,
                             PreferenceExtractionJobMapper extractionJobMapper,
                             ChatSessionMapper chatSessionMapper,
                             GuestIdentityHasher hasher,
                             GuestProperties properties,
                             ChatService chatService,
+                            CleaningService cleaningService,
                             ApplicationEventPublisher eventPublisher) {
         this.guestMapper = guestMapper;
         this.membershipMapper = membershipMapper;
@@ -86,12 +93,14 @@ public class GuestServiceImpl implements GuestService {
         this.consentMapper = consentMapper;
         this.hotelMapper = hotelMapper;
         this.roomMapper = roomMapper;
+        this.cleaningRequestMapper = cleaningRequestMapper;
         this.retentionMapper = retentionMapper;
         this.extractionJobMapper = extractionJobMapper;
         this.chatSessionMapper = chatSessionMapper;
         this.hasher = hasher;
         this.properties = properties;
         this.chatService = chatService;
+        this.cleaningService = cleaningService;
         this.eventPublisher = eventPublisher;
     }
 
@@ -242,6 +251,7 @@ public class GuestServiceImpl implements GuestService {
         }
         StaffContext.requireHotelAccess(stay.getHotelId());
 
+        boolean checkedOutNow = false;
         if (!STAY_CHECKED_OUT.equals(stay.getStatus())) {
             LocalDateTime now = LocalDateTime.now();
             stay.setCheckOutAt(now);
@@ -250,6 +260,10 @@ public class GuestServiceImpl implements GuestService {
                     .eq(GuestStay::getId, stayId)
                     .set(GuestStay::getCheckOutAt, now)
                     .set(GuestStay::getStatus, STAY_CHECKED_OUT));
+            checkedOutNow = true;
+        }
+        if (checkedOutNow) {
+            cleaningService.requestForCheckout(stay.getRoomId(), stayId, stay.getGuestId());
         }
 
         chatService.closeStaySession(stayId);
@@ -337,21 +351,32 @@ public class GuestServiceImpl implements GuestService {
             String status;
             if (room.getStatus() == null || room.getStatus() != 1) {
                 status = "DISABLED";
-            } else if (active != null) {
-                status = "OCCUPIED";
             } else if (room.getCleaning() != null && room.getCleaning() == 1) {
                 status = "CLEANING";
+            } else if (active != null) {
+                status = "OCCUPIED";
             } else {
                 status = "AVAILABLE";
             }
             boolean available = "AVAILABLE".equals(status);
+            RoomCleaningRequest pending = null;
+            if ("CLEANING".equals(status)) {
+                pending = cleaningRequestMapper.selectOne(
+                        new LambdaQueryWrapper<RoomCleaningRequest>()
+                                .eq(RoomCleaningRequest::getRoomId, room.getId())
+                                .eq(RoomCleaningRequest::getStatus, "PENDING")
+                                .orderByDesc(RoomCleaningRequest::getId)
+                                .last("LIMIT 1"));
+            }
 
             views.add(new RoomView(room.getId(), room.getRoomNo(), room.getFloor(),
                     room.getRoomType(), status, available,
                     active == null ? null : active.getId(),
                     guest == null ? null : guest.getDisplayName(),
                     active == null ? null : active.getCheckInAt(),
-                    active == null ? null : active.getCheckOutAt()));
+                    active == null ? null : active.getCheckOutAt(),
+                    pending == null ? null : pending.getSource(),
+                    pending == null ? null : pending.getScheduledAt()));
         }
         return views;
     }

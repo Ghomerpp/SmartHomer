@@ -33,7 +33,8 @@ public class StaffAuthFilter extends OncePerRequestFilter {
             "/api/guests",
             "/api/staff",
             "/api/admin",
-            "/api/auth/me"
+            "/api/auth/me",
+            "/api/cleaning"
     );
 
     private final StaffTokenService tokenService;

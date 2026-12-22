@@ -1,6 +1,7 @@
 (function () {
     'use strict';
 
+    const CLEANER_MODE = document.body.classList.contains('cleaner-mode');
     const TOKEN_KEY = 'staffToken';
     const STAFF_KEY = 'staffInfo';
 
@@ -19,11 +20,14 @@
         checkoutModal: document.getElementById('checkoutModal'),
         checkoutList: document.getElementById('checkoutList'),
         closeCheckoutModal: document.getElementById('closeCheckoutModal'),
+        cleanerList: document.getElementById('cleanerList'),
+        cleanerCount: document.getElementById('cleanerCount'),
     };
 
     let staff = null;
     let hotelId = 1;
     let rooms = [];
+    let cleaningRequests = [];
     let selectedFloor = '1';
     let selectedRoomId = null;
 
@@ -39,9 +43,18 @@
     const STATUS = {
         AVAILABLE: { label: '空房', css: 'available', dot: 'dot-available' },
         OCCUPIED: { label: '在住', css: 'occupied', dot: 'dot-occupied' },
-        CLEANING: { label: '清洁中', css: 'cleaning', dot: 'dot-cleaning' },
+        CLEANING: { label: '待清洁', css: 'cleaning', dot: 'dot-cleaning' },
         DISABLED: { label: '停用', css: 'disabled', dot: 'dot-disabled' },
     };
+
+    function statusLabel(room) {
+        if (room.status === 'CLEANING') {
+            if (room.cleaningSource === 'CHECKOUT') return '退房打扫';
+            if (room.cleaningScheduledAt) return '预约清洁';
+            return '';
+        }
+        return STATUS[room.status] ? STATUS[room.status].label : STATUS.DISABLED.label;
+    }
 
     const AREA_DETAILS = {
         '精品商店': '西侧精品商店，提供旅行用品、饮品与纪念品。',
@@ -129,8 +142,18 @@
             staff = await api('/api/auth/me');
             localStorage.setItem(STAFF_KEY, JSON.stringify(staff));
             hotelId = staff.hotelId || 1;
+            if (CLEANER_MODE) {
+                selectedFloor = '5';
+            }
             showApp();
             await loadRooms();
+            if (CLEANER_MODE) {
+                setInterval(function () {
+                    if (!document.hidden && el.app && !el.app.hidden) {
+                        loadRooms();
+                    }
+                }, 10000);
+            }
         } catch (e) {
             showAuthNotice();
         }
@@ -148,6 +171,9 @@
             }
             renderFloors(floors);
             renderCurrentFloor();
+            if (CLEANER_MODE) {
+                await loadCleaningRequests();
+            }
         } catch (e) {
             el.plan.textContent = '房态加载失败：' + e.message;
         }
@@ -254,7 +280,7 @@
         el.stats.innerHTML = '';
         el.stats.appendChild(statCard('空房', counts.AVAILABLE, '#2fa76f'));
         el.stats.appendChild(statCard('在住', counts.OCCUPIED, '#d9534f'));
-        el.stats.appendChild(statCard('清洁中', counts.CLEANING, '#e0a800'));
+        el.stats.appendChild(statCard('待清洁/退房', counts.CLEANING, '#e0a800'));
         el.stats.appendChild(statCard('本层房量', floorRooms.length, '#4d6bfe'));
 
         const types = {};
@@ -657,7 +683,10 @@
 
         const state = document.createElement('span');
         state.className = 'room-state';
-        state.textContent = STATUS[status].label;
+        state.textContent = statusLabel(room);
+        if (!state.textContent) {
+            state.hidden = true;
+        }
 
         card.append(no, type, state);
 
@@ -700,15 +729,22 @@
         type.className = 'detail-type';
         type.textContent = room.roomType || '客房';
 
+        const label = statusLabel(room);
         const badge = document.createElement('div');
         badge.className = 'detail-status ' + STATUS[status].css;
-        badge.textContent = STATUS[status].label;
+        badge.textContent = label || '清洁中';
+        if (!label) {
+            badge.hidden = true;
+        }
 
         const list = document.createElement('div');
         list.className = 'detail-list';
         addDetailRow(list, '楼层', (room.floor || '-') + 'F');
         addDetailRow(list, '房型', room.roomType || '-');
-        addDetailRow(list, '状态', STATUS[status].label);
+        addDetailRow(list, '状态', label || '清洁中');
+        if (room.status === 'CLEANING' && room.cleaningScheduledAt) {
+            addDetailRow(list, '预约清洁', formatTime(room.cleaningScheduledAt));
+        }
         if (room.guestName) {
             addDetailRow(list, '住客', room.guestName);
         }
@@ -722,20 +758,24 @@
         el.detail.append(no, type, badge, list);
 
         if (room.status === 'OCCUPIED' && room.activeStayId) {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'detail-action danger';
-            button.textContent = '办理退房';
-            button.addEventListener('click', function () {
-                checkoutRoom(room, button);
-            });
-            el.detail.appendChild(button);
+            if (!CLEANER_MODE) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'detail-action danger';
+                button.textContent = '办理退房';
+                button.addEventListener('click', function () {
+                    checkoutRoom(room, button);
+                });
+                el.detail.appendChild(button);
+            }
         } else if (room.status === 'AVAILABLE') {
-            const link = document.createElement('a');
-            link.className = 'detail-action';
-            link.href = 'checkin.html?roomId=' + encodeURIComponent(room.id);
-            link.textContent = '办理入住';
-            el.detail.appendChild(link);
+            if (!CLEANER_MODE) {
+                const link = document.createElement('a');
+                link.className = 'detail-action';
+                link.href = 'checkin.html?roomId=' + encodeURIComponent(room.id);
+                link.textContent = '办理入住';
+                el.detail.appendChild(link);
+            }
         }
     }
 
@@ -807,7 +847,7 @@
             const data = await api('/api/guests/stays/' + encodeURIComponent(room.activeStayId) + '/checkout', {
                 method: 'POST'
             });
-            const extra = data && data.extractionScheduled ? '，偏好抽取已启动' : '';
+            const extra = (data && data.extractionScheduled ? '，偏好抽取已启动' : '') + '，已生成退房打扫任务';
             showToast(room.roomNo + ' 房已退房' + extra);
             closeCheckoutModal();
             if (room.floor) {
@@ -867,14 +907,206 @@
         return value ? String(value).replace('T', ' ').slice(0, 16) : '-';
     }
 
-    el.refreshBtn.addEventListener('click', loadRooms);
-    el.checkoutBtn.addEventListener('click', openCheckoutModal);
-    el.closeCheckoutModal.addEventListener('click', closeCheckoutModal);
-    el.checkoutModal.addEventListener('click', function (e) {
-        if (e.target === el.checkoutModal) {
-            closeCheckoutModal();
+    async function loadCleaningRequests() {
+        if (!CLEANER_MODE || !el.cleanerList) {
+            return;
         }
-    });
+        try {
+            const data = await api('/api/cleaning/requests');
+            cleaningRequests = Array.isArray(data) ? data : [];
+            renderCleaningList();
+        } catch (e) {
+            el.cleanerList.innerHTML = '';
+            const empty = document.createElement('div');
+            empty.className = 'cleaner-list-empty';
+            empty.textContent = '待清洁列表加载失败：' + e.message;
+            el.cleanerList.appendChild(empty);
+        }
+    }
+
+    function cleanerSortKey(item) {
+        if (item.scheduledAt) {
+            const scheduled = parseTime(item.scheduledAt);
+            if (scheduled !== null) return scheduled;
+        }
+        if (item.requestedAt) {
+            const requested = parseTime(item.requestedAt);
+            if (requested !== null) return requested;
+        }
+        return 0;
+    }
+
+    function isCheckoutCleaning(item) {
+        return String(item.source || '').toUpperCase() === 'CHECKOUT';
+    }
+
+    function cleaningBadge(item) {
+        if (isCheckoutCleaning(item)) {
+            return { label: '打扫退房', cls: 'checkout' };
+        }
+        if (item.scheduledAt) {
+            return { label: '预约', cls: 'schedule' };
+        }
+        return null;
+    }
+
+    function renderCleaningList() {
+        if (!el.cleanerList) {
+            return;
+        }
+        el.cleanerList.innerHTML = '';
+        const sorted = cleaningRequests.slice().sort(function (a, b) {
+            const ka = cleanerSortKey(a);
+            const kb = cleanerSortKey(b);
+            if (ka !== kb) return ka - kb;
+            return (a.id || 0) - (b.id || 0);
+        });
+        if (el.cleanerCount) {
+            el.cleanerCount.textContent = sorted.length + ' 间';
+        }
+        if (!sorted.length) {
+            const empty = document.createElement('div');
+            empty.className = 'cleaner-list-empty';
+            empty.textContent = '暂无待清洁房间。住客在房间助手里说“打扫房间”、预约清洁，或前台办理退房后会出现在这里。';
+            el.cleanerList.appendChild(empty);
+            return;
+        }
+
+        sorted.forEach(function (item) {
+            const checkout = isCheckoutCleaning(item);
+            const row = document.createElement('div');
+            row.className = 'cleaner-item'
+                + (checkout ? ' is-checkout' : '')
+                + (item.scheduledAt ? ' is-schedule' : '');
+            row.dataset.roomId = item.roomId;
+
+            const head = document.createElement('div');
+            head.className = 'cleaner-item-head';
+            const room = document.createElement('div');
+            room.className = 'cleaner-room';
+            room.textContent = item.roomNo || ('房间 #' + item.roomId);
+            const meta = document.createElement('small');
+            meta.textContent = (item.floor ? item.floor + 'F' : '') +
+                (item.roomType ? ' · ' + item.roomType : '');
+            room.appendChild(meta);
+            const badgeInfo = cleaningBadge(item);
+            if (badgeInfo) {
+                const badge = document.createElement('span');
+                badge.className = 'cleaner-badge' + (badgeInfo.cls ? ' ' + badgeInfo.cls : '');
+                badge.textContent = badgeInfo.label;
+                head.append(room, badge);
+            } else {
+                head.appendChild(room);
+            }
+
+            const metaRow = document.createElement('div');
+            metaRow.className = 'cleaner-item-meta';
+            const guest = document.createElement('span');
+            guest.textContent = '住客：' + (item.guestName || '未登记');
+            const schedule = document.createElement('span');
+            if (item.scheduledAt) {
+                schedule.className = 'cleaner-schedule-time';
+                schedule.textContent = '预约时间：' + formatTime(item.scheduledAt);
+            } else {
+                schedule.textContent = checkout ? '清洁方式：退房即扫' : '清洁方式：立即清洁';
+            }
+            const time = document.createElement('span');
+            time.textContent = '请求时间：' + formatTime(item.requestedAt);
+            const wait = document.createElement('span');
+            wait.className = item.scheduledAt ? 'cleaner-wait schedule' : 'cleaner-wait';
+            wait.textContent = waitText(item);
+            metaRow.append(guest, schedule, time, wait);
+
+            const note = document.createElement('div');
+            note.className = 'cleaner-item-note';
+            note.textContent = '备注：' + item.note;
+            if (!item.note) {
+                note.hidden = true;
+            }
+
+            const actions = document.createElement('div');
+            actions.className = 'cleaner-item-actions';
+            const done = document.createElement('button');
+            done.type = 'button';
+            done.className = 'primary-btn';
+            done.textContent = '完成清洁';
+            done.addEventListener('click', function () {
+                completeCleaning(item.id, done);
+            });
+            actions.appendChild(done);
+
+            row.append(head, metaRow, note, actions);
+            el.cleanerList.appendChild(row);
+        });
+    }
+
+    async function completeCleaning(id, button) {
+        if (!button || button.disabled) {
+            return;
+        }
+        if (!window.confirm('确认这间房已经清洁完成了吗？')) {
+            return;
+        }
+        button.disabled = true;
+        button.textContent = '处理中…';
+        try {
+            await api('/api/cleaning/requests/' + id + '/complete', { method: 'POST' });
+            await loadRooms();
+        } catch (e) {
+            button.disabled = false;
+            button.textContent = '完成清洁';
+            showToast('清洁完成失败：' + e.message, true);
+        }
+    }
+
+    function parseTime(value) {
+        if (!value) return null;
+        const date = new Date(String(value).replace(' ', 'T'));
+        return isNaN(date.getTime()) ? null : date.getTime();
+    }
+
+    function formatDuration(minutes) {
+        if (minutes < 1) return '不到 1 分钟';
+        if (minutes < 60) return minutes + ' 分钟';
+        const hours = Math.floor(minutes / 60);
+        const rest = minutes % 60;
+        return hours + ' 小时' + (rest ? ' ' + rest + ' 分钟' : '');
+    }
+
+    function formatWait(value) {
+        const start = parseTime(value);
+        if (start === null) return '--';
+        const minutes = Math.max(0, Math.floor((Date.now() - start) / 60000));
+        if (minutes < 1) return '刚刚';
+        return formatDuration(minutes);
+    }
+
+    function waitText(item) {
+        if (item.scheduledAt) {
+            const scheduled = parseTime(item.scheduledAt);
+            if (scheduled === null) return '--';
+            const minutes = Math.floor((scheduled - Date.now()) / 60000);
+            if (minutes > 0) return '距预约还有 ' + formatDuration(minutes);
+            if (minutes === 0) return '已到预约时间';
+            return '已超预约 ' + formatDuration(-minutes);
+        }
+        return '已等待：' + formatWait(item.requestedAt);
+    }
+
+    el.refreshBtn.addEventListener('click', loadRooms);
+    if (el.checkoutBtn) {
+        el.checkoutBtn.addEventListener('click', openCheckoutModal);
+    }
+    if (el.closeCheckoutModal) {
+        el.closeCheckoutModal.addEventListener('click', closeCheckoutModal);
+    }
+    if (el.checkoutModal) {
+        el.checkoutModal.addEventListener('click', function (e) {
+            if (e.target === el.checkoutModal) {
+                closeCheckoutModal();
+            }
+        });
+    }
     el.logoutBtn.addEventListener('click', function () {
         const token = localStorage.getItem(TOKEN_KEY);
         if (token) {
@@ -886,7 +1118,7 @@
         }
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(STAFF_KEY);
-        window.location.href = 'frontdesk.html';
+        window.location.href = CLEANER_MODE ? 'frontdesk.html?next=cleaner.html' : 'frontdesk.html';
     });
     init();
 })();
