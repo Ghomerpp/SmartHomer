@@ -59,6 +59,7 @@ public class RequestCleaningTool implements BaseTool {
     public String getToolDescription() {
         return "住客请求打扫/清洁/收拾房间时调用，只对当前房间生效，会把当前房间标记为待清洁。"
                 + "住客的特殊要求（如不要动柜子里的物品、更换新毛巾牙刷、换床单等）必须放入 note。"
+                + "清洁服务时间仅限每天 08:00-22:00。"
                 + "可以带预约清洁时间 scheduled_at（yyyy-MM-dd HH:mm），不传表示立即清洁。";
     }
 

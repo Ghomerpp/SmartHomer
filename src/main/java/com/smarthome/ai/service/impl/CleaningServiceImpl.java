@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -41,6 +42,9 @@ public class CleaningServiceImpl implements CleaningService {
     private static final String SOURCE_STAFF = "STAFF";
     private static final String SOURCE_CHECKOUT = "CHECKOUT";
     private static final int NOTE_MAX_LENGTH = 255;
+    private static final LocalTime SERVICE_START_TIME = LocalTime.of(8, 0);
+    private static final LocalTime SERVICE_END_TIME = LocalTime.of(22, 0);
+    private static final String SERVICE_HOURS_MESSAGE = "清洁服务时间为每天 08:00-22:00";
 
     private final RoomCleaningRequestMapper requestMapper;
     private final RoomMapper roomMapper;
@@ -65,8 +69,11 @@ public class CleaningServiceImpl implements CleaningService {
             throw new BusinessException(ResultCode.PARAM_ERROR, "roomId 不能为空");
         }
         LocalDateTime now = LocalDateTime.now();
-        if (scheduledAt != null && scheduledAt.isBefore(now.minusMinutes(1))) {
-            throw new BusinessException(ResultCode.PARAM_ERROR, "预约清洁时间不能早于当前时间");
+        if (scheduledAt != null) {
+            if (scheduledAt.isBefore(now.minusMinutes(1))) {
+                throw new BusinessException(ResultCode.PARAM_ERROR, "预约清洁时间不能早于当前时间");
+            }
+            validateServiceTime(scheduledAt);
         }
         Room room = roomMapper.selectById(roomId);
         if (room == null) {
@@ -105,6 +112,11 @@ public class CleaningServiceImpl implements CleaningService {
             }
             markRoomCleaning(roomId, 1);
             return toView(existing, room, stay.getGuestId());
+        }
+
+        if (scheduledAt == null && !isWithinServiceTime(now)) {
+            throw new BusinessException(ResultCode.PARAM_ERROR,
+                    "当前不在清洁服务时间（每天 08:00-22:00），请预约 08:00 后的时间");
         }
 
         RoomCleaningRequest request = new RoomCleaningRequest();
@@ -238,6 +250,18 @@ public class CleaningServiceImpl implements CleaningService {
         roomMapper.update(null, new LambdaUpdateWrapper<Room>()
                 .eq(Room::getId, roomId)
                 .set(Room::getCleaning, cleaning));
+    }
+
+    private void validateServiceTime(LocalDateTime time) {
+        if (!isWithinServiceTime(time)) {
+            throw new BusinessException(ResultCode.PARAM_ERROR,
+                    SERVICE_HOURS_MESSAGE + "，请选择该时间段内的时间");
+        }
+    }
+
+    private boolean isWithinServiceTime(LocalDateTime time) {
+        LocalTime localTime = time.toLocalTime();
+        return !localTime.isBefore(SERVICE_START_TIME) && !localTime.isAfter(SERVICE_END_TIME);
     }
 
     private CleaningRequestView toView(RoomCleaningRequest request, Room room, Long guestId) {

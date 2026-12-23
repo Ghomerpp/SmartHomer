@@ -10,5 +10,7 @@ public record KnowledgeSearchResult(
         String content,
         Double score,
         Integer pageNo,
-        String section) {
+        String section,
+        Long knowledgeBaseId,
+        String knowledgeBaseName) {
 }

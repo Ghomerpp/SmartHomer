@@ -30,6 +30,7 @@
     let cleaningRequests = [];
     let selectedFloor = '1';
     let selectedRoomId = null;
+    let detailMode = 'empty';
 
     const FLOORS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
 
@@ -54,6 +55,10 @@
             return '';
         }
         return STATUS[room.status] ? STATUS[room.status].label : STATUS.DISABLED.label;
+    }
+
+    function canCheckoutRoom(room) {
+        return !!room.activeStayId && (room.status === 'OCCUPIED' || room.status === 'CLEANING');
     }
 
     const AREA_DETAILS = {
@@ -690,7 +695,7 @@
 
         card.append(no, type, state);
 
-        if (status === 'OCCUPIED' && room.guestName) {
+        if (room.guestName && (status === 'OCCUPIED' || (status === 'CLEANING' && room.activeStayId))) {
             const guest = document.createElement('span');
             guest.className = 'room-guest';
             guest.textContent = room.guestName;
@@ -709,6 +714,11 @@
     }
 
     function renderEmptyDetail() {
+        detailMode = 'empty';
+        if (CLEANER_MODE) {
+            renderCleaningOrderMini();
+            return;
+        }
         el.detail.innerHTML = `
             <div class="fp-detail-empty">
                 <div class="fp-detail-icon">⌂</div>
@@ -717,7 +727,167 @@
         `;
     }
 
+    const SWIPE_ACTION_WIDTH = 88;
+    let openSwipeRow = null;
+
+    function renderCleaningOrderMini() {
+        el.detail.innerHTML = '';
+        openSwipeRow = null;
+        const head = document.createElement('div');
+        head.className = 'order-mini-head';
+        const title = document.createElement('h3');
+        title.textContent = '打扫顺序';
+        const count = document.createElement('span');
+        count.textContent = cleaningRequests.length + ' 间 · 左滑/右键可完成';
+        head.append(title, count);
+        el.detail.appendChild(head);
+
+        const sorted = sortedCleaningRequests();
+        if (!sorted.length) {
+            const empty = document.createElement('div');
+            empty.className = 'order-mini-empty';
+            empty.textContent = '暂无待清洁任务';
+            el.detail.appendChild(empty);
+            return;
+        }
+
+        const list = document.createElement('div');
+        list.className = 'order-mini-list';
+        sorted.forEach(function (item, index) {
+            const wrap = document.createElement('div');
+            wrap.className = 'order-swipe-row';
+
+            const action = document.createElement('button');
+            action.type = 'button';
+            action.className = 'order-swipe-action';
+            action.textContent = '完成清洁';
+            action.addEventListener('click', function (event) {
+                event.stopPropagation();
+                completeCleaning(item.id, action);
+            });
+
+            const row = document.createElement('div');
+            row.className = 'order-mini-item';
+            row.dataset.roomId = item.roomId;
+
+            const idx = document.createElement('span');
+            idx.className = 'order-index';
+            idx.textContent = String(index + 1);
+
+            const info = document.createElement('span');
+            info.className = 'order-info';
+            const line = document.createElement('span');
+            line.className = 'order-line';
+            const room = document.createElement('span');
+            room.className = 'order-room';
+            room.textContent = item.roomNo || ('房间 #' + item.roomId);
+            const tag = document.createElement('span');
+            tag.className = 'order-tag';
+            tag.textContent = cleaningBadge(item).label;
+            line.append(room, tag);
+            const meta = document.createElement('span');
+            meta.className = 'order-meta';
+            const baseTime = item.scheduledAt || item.requestedAt;
+            meta.textContent = (item.scheduledAt ? '预约 ' : '请求 ') + formatTime(baseTime)
+                + ' · ' + waitText(item);
+            info.append(line, meta);
+
+            row.append(idx, info);
+            bindOrderSwipe(wrap, row);
+            wrap.append(action, row);
+            list.appendChild(wrap);
+        });
+        el.detail.appendChild(list);
+    }
+
+    function setSwipeOpen(wrap, open) {
+        if (open && openSwipeRow && openSwipeRow !== wrap) {
+            openSwipeRow.classList.remove('open');
+        }
+        wrap.classList.toggle('open', open);
+        openSwipeRow = open ? wrap : (openSwipeRow === wrap ? null : openSwipeRow);
+    }
+
+    function bindOrderSwipe(wrap, row) {
+        let startX = 0;
+        let startY = 0;
+        let baseOffset = 0;
+        let pointerId = null;
+        let dragging = false;
+
+        row.addEventListener('pointerdown', function (event) {
+            if (event.pointerType === 'mouse' && event.button !== 0) {
+                return;
+            }
+            pointerId = event.pointerId;
+            dragging = false;
+            startX = event.clientX;
+            startY = event.clientY;
+            baseOffset = wrap.classList.contains('open') ? -SWIPE_ACTION_WIDTH : 0;
+        });
+
+        row.addEventListener('pointermove', function (event) {
+            if (pointerId === null || event.pointerId !== pointerId) {
+                return;
+            }
+            const dx = event.clientX - startX;
+            const dy = event.clientY - startY;
+            if (!dragging) {
+                if (Math.abs(dx) < 6 && Math.abs(dy) < 6) {
+                    return;
+                }
+                if (Math.abs(dy) > Math.abs(dx)) {
+                    pointerId = null;
+                    return;
+                }
+                dragging = true;
+                row.classList.add('dragging');
+                try {
+                    row.setPointerCapture(pointerId);
+                } catch (e) {
+                    // ignore
+                }
+            }
+            let offset = baseOffset + dx;
+            offset = Math.max(-SWIPE_ACTION_WIDTH, Math.min(0, offset));
+            row.style.transform = 'translateX(' + offset + 'px)';
+        });
+
+        function endDrag(event) {
+            if (pointerId === null || (event && event.pointerId !== pointerId)) {
+                return;
+            }
+            const id = pointerId;
+            pointerId = null;
+            if (!dragging) {
+                return;
+            }
+            dragging = false;
+            row.classList.remove('dragging');
+            try {
+                if (row.hasPointerCapture(id)) {
+                    row.releasePointerCapture(id);
+                }
+            } catch (e) {
+                // ignore
+            }
+            const match = /translateX\((-?[\d.]+)px\)/.exec(row.style.transform || '');
+            const offset = match ? parseFloat(match[1]) : baseOffset;
+            row.style.transform = '';
+            setSwipeOpen(wrap, offset < -SWIPE_ACTION_WIDTH / 2);
+        }
+
+        row.addEventListener('pointerup', endDrag);
+        row.addEventListener('pointercancel', endDrag);
+
+        row.addEventListener('contextmenu', function (event) {
+            event.preventDefault();
+            setSwipeOpen(wrap, !wrap.classList.contains('open'));
+        });
+    }
+
     function renderRoomDetail(room) {
+        detailMode = 'room';
         const status = STATUS[room.status] ? room.status : 'DISABLED';
         el.detail.innerHTML = '';
 
@@ -757,7 +927,7 @@
 
         el.detail.append(no, type, badge, list);
 
-        if (room.status === 'OCCUPIED' && room.activeStayId) {
+        if (canCheckoutRoom(room)) {
             if (!CLEANER_MODE) {
                 const button = document.createElement('button');
                 button.type = 'button';
@@ -790,9 +960,7 @@
 
     function renderCheckoutList() {
         el.checkoutList.innerHTML = '';
-        const occupied = rooms.filter(function (room) {
-            return room.status === 'OCCUPIED' && room.activeStayId;
-        }).sort(function (a, b) {
+        const occupied = rooms.filter(canCheckoutRoom).sort(function (a, b) {
             return Number(a.roomNo) - Number(b.roomNo);
         });
 
@@ -815,6 +983,9 @@
             const meta = document.createElement('div');
             meta.className = 'checkout-meta';
             const parts = [room.guestName || '住客'];
+            if (room.status === 'CLEANING') {
+                parts.push(statusLabel(room) || '清洁中');
+            }
             if (room.checkInAt) {
                 parts.push('入住 ' + formatTime(room.checkInAt));
             }
@@ -892,6 +1063,7 @@
     }
 
     function renderAreaDetail(name) {
+        detailMode = 'area';
         el.detail.innerHTML = '';
         const box = document.createElement('div');
         box.className = 'detail-area';
@@ -915,6 +1087,9 @@
             const data = await api('/api/cleaning/requests');
             cleaningRequests = Array.isArray(data) ? data : [];
             renderCleaningList();
+            if (detailMode === 'empty') {
+                renderEmptyDetail();
+            }
         } catch (e) {
             el.cleanerList.innerHTML = '';
             const empty = document.createElement('div');
@@ -942,12 +1117,21 @@
 
     function cleaningBadge(item) {
         if (isCheckoutCleaning(item)) {
-            return { label: '打扫退房', cls: 'checkout' };
+            return { label: '清洁房间', cls: '' };
         }
         if (item.scheduledAt) {
-            return { label: '预约', cls: 'schedule' };
+            return { label: '预约打扫房间', cls: '' };
         }
-        return null;
+        return { label: '打扫房间', cls: '' };
+    }
+
+    function sortedCleaningRequests() {
+        return cleaningRequests.slice().sort(function (a, b) {
+            const ka = cleanerSortKey(a);
+            const kb = cleanerSortKey(b);
+            if (ka !== kb) return ka - kb;
+            return (a.id || 0) - (b.id || 0);
+        });
     }
 
     function renderCleaningList() {
@@ -955,12 +1139,7 @@
             return;
         }
         el.cleanerList.innerHTML = '';
-        const sorted = cleaningRequests.slice().sort(function (a, b) {
-            const ka = cleanerSortKey(a);
-            const kb = cleanerSortKey(b);
-            if (ka !== kb) return ka - kb;
-            return (a.id || 0) - (b.id || 0);
-        });
+        const sorted = sortedCleaningRequests();
         if (el.cleanerCount) {
             el.cleanerCount.textContent = sorted.length + ' 间';
         }
@@ -975,9 +1154,7 @@
         sorted.forEach(function (item) {
             const checkout = isCheckoutCleaning(item);
             const row = document.createElement('div');
-            row.className = 'cleaner-item'
-                + (checkout ? ' is-checkout' : '')
-                + (item.scheduledAt ? ' is-schedule' : '');
+            row.className = 'cleaner-item';
             row.dataset.roomId = item.roomId;
 
             const head = document.createElement('div');
@@ -990,14 +1167,10 @@
                 (item.roomType ? ' · ' + item.roomType : '');
             room.appendChild(meta);
             const badgeInfo = cleaningBadge(item);
-            if (badgeInfo) {
-                const badge = document.createElement('span');
-                badge.className = 'cleaner-badge' + (badgeInfo.cls ? ' ' + badgeInfo.cls : '');
-                badge.textContent = badgeInfo.label;
-                head.append(room, badge);
-            } else {
-                head.appendChild(room);
-            }
+            const badge = document.createElement('span');
+            badge.className = 'cleaner-badge';
+            badge.textContent = badgeInfo.label;
+            head.append(room, badge);
 
             const metaRow = document.createElement('div');
             metaRow.className = 'cleaner-item-meta';
@@ -1005,7 +1178,6 @@
             guest.textContent = '住客：' + (item.guestName || '未登记');
             const schedule = document.createElement('span');
             if (item.scheduledAt) {
-                schedule.className = 'cleaner-schedule-time';
                 schedule.textContent = '预约时间：' + formatTime(item.scheduledAt);
             } else {
                 schedule.textContent = checkout ? '清洁方式：退房即扫' : '清洁方式：立即清洁';
@@ -1013,7 +1185,7 @@
             const time = document.createElement('span');
             time.textContent = '请求时间：' + formatTime(item.requestedAt);
             const wait = document.createElement('span');
-            wait.className = item.scheduledAt ? 'cleaner-wait schedule' : 'cleaner-wait';
+            wait.className = 'cleaner-wait';
             wait.textContent = waitText(item);
             metaRow.append(guest, schedule, time, wait);
 
@@ -1093,6 +1265,11 @@
         return '已等待：' + formatWait(item.requestedAt);
     }
 
+    document.addEventListener('pointerdown', function (event) {
+        if (openSwipeRow && !openSwipeRow.contains(event.target)) {
+            setSwipeOpen(openSwipeRow, false);
+        }
+    });
     el.refreshBtn.addEventListener('click', loadRooms);
     if (el.checkoutBtn) {
         el.checkoutBtn.addEventListener('click', openCheckoutModal);

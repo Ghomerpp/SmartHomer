@@ -27,6 +27,13 @@
         kbRefresh:      document.getElementById('kbRefresh'),
         kbStatus:       document.getElementById('kbStatus'),
         kbList:         document.getElementById('kbList'),
+        kbNew:          document.getElementById('kbNew'),
+        kbTabs:         document.getElementById('kbTabs'),
+        kbCurrent:      document.getElementById('kbCurrent'),
+        kbForm:         document.getElementById('kbForm'),
+        kbNameInput:    document.getElementById('kbNameInput'),
+        kbDescInput:    document.getElementById('kbDescInput'),
+        kbCancel:       document.getElementById('kbCancel'),
         knowledgePreviewModal: document.getElementById('knowledgePreviewModal'),
         closeKnowledgePreview: document.getElementById('closeKnowledgePreview'),
         knowledgePreviewTitle: document.getElementById('knowledgePreviewTitle'),
@@ -64,6 +71,9 @@
 
     let kbPollTimer = null;
     let kbUploading = false;
+    let knowledgeBases = [];
+    let selectedKbId = null;
+    let editingKbId = null;
     let llmStatusTimer = null;
     let llmConfig = null;
     let llmModelsByProvider = {};
@@ -868,15 +878,237 @@
     async function openKnowledgePanel() {
         el.knowledgeModal.hidden = false;
         el.kbStatus.classList.remove('is-error');
+        hideKbForm();
         setKbStatus('正在加载…');
-        await loadKnowledge();
+        await reloadKnowledgePanel();
     }
 
     function closeKnowledgePanel() {
         el.knowledgeModal.hidden = true;
+        hideKbForm();
         closeKnowledgePreview();
         stopKbPoll();
         el.input.focus();
+    }
+
+    async function reloadKnowledgePanel() {
+        await loadKnowledgeBases();
+        await loadKnowledge();
+    }
+
+    async function knowledgeApi(url, options) {
+        const res = await fetch(url, options);
+        let result = null;
+        try {
+            result = await res.json();
+        } catch (e) {
+            // ignore
+        }
+        if (!res.ok || !result || result.code !== 200) {
+            throw new Error((result && result.message) || ('HTTP ' + res.status));
+        }
+        return result.data;
+    }
+
+    async function loadKnowledgeBases() {
+        try {
+            const data = await knowledgeApi('/api/knowledge/bases');
+            knowledgeBases = Array.isArray(data) ? data : [];
+            if (!knowledgeBases.some(function (kb) { return kb.id === selectedKbId; })) {
+                const defaultBase = knowledgeBases.find(function (kb) {
+                    return kb.name === '默认知识库';
+                });
+                selectedKbId = defaultBase
+                    ? defaultBase.id
+                    : (knowledgeBases[0] ? knowledgeBases[0].id : null);
+            }
+            renderKnowledgeBases();
+        } catch (e) {
+            knowledgeBases = [];
+            renderKnowledgeBases();
+            setKbStatus('知识库列表加载失败：' + e.message, true);
+        }
+    }
+
+    function renderKnowledgeBases() {
+        el.kbTabs.innerHTML = '';
+        if (knowledgeBases.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'kb-tabs-empty';
+            empty.textContent = '还没有知识库，点击右上角“新建知识库”创建一个。';
+            el.kbTabs.appendChild(empty);
+        } else {
+            knowledgeBases.forEach(function (kb) {
+                const tab = document.createElement('button');
+                tab.type = 'button';
+                tab.className = 'kb-tab'
+                    + (kb.id === selectedKbId ? ' active' : '')
+                    + (kb.status === 1 ? '' : ' is-disabled');
+                tab.title = kb.description || kb.name;
+                const dot = document.createElement('i');
+                dot.className = 'kb-tab-dot';
+                const name = document.createElement('span');
+                name.className = 'kb-tab-name';
+                name.textContent = kb.name;
+                const count = document.createElement('span');
+                count.className = 'kb-tab-count';
+                count.textContent = (kb.documentCount || 0) + ' 篇';
+                tab.append(dot, name, count);
+                tab.addEventListener('click', function () {
+                    if (selectedKbId === kb.id) return;
+                    selectedKbId = kb.id;
+                    hideKbForm();
+                    renderKnowledgeBases();
+                    loadKnowledge();
+                });
+                el.kbTabs.appendChild(tab);
+            });
+        }
+        renderKbCurrent();
+    }
+
+    function renderKbCurrent() {
+        el.kbCurrent.innerHTML = '';
+        const kb = knowledgeBases.find(function (item) { return item.id === selectedKbId; });
+        if (!kb) {
+            el.kbCurrent.hidden = true;
+            return;
+        }
+        el.kbCurrent.hidden = false;
+
+        const info = document.createElement('div');
+        info.className = 'kb-current-info';
+        const nameRow = document.createElement('div');
+        nameRow.className = 'kb-current-name';
+        const name = document.createElement('span');
+        name.textContent = kb.name;
+        const status = document.createElement('span');
+        status.className = 'kb-current-status' + (kb.status === 1 ? '' : ' is-disabled');
+        status.textContent = kb.status === 1 ? '检索中' : '已停用';
+        nameRow.append(name, status);
+        const desc = document.createElement('div');
+        desc.className = 'kb-current-desc';
+        desc.textContent = kb.description || '暂无说明';
+        desc.title = kb.description || '';
+        info.append(nameRow, desc);
+
+        const actions = document.createElement('div');
+        actions.className = 'kb-current-actions';
+
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'kp-action';
+        edit.textContent = '编辑';
+        edit.addEventListener('click', function () {
+            showKbForm(kb);
+        });
+
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'kp-action';
+        toggle.textContent = kb.status === 1 ? '停用' : '启用';
+        toggle.addEventListener('click', function () {
+            toggleKnowledgeBase(kb, toggle);
+        });
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'kp-action danger';
+        del.textContent = '删除';
+        del.addEventListener('click', function () {
+            deleteKnowledgeBase(kb, del);
+        });
+
+        actions.append(edit, toggle, del);
+        el.kbCurrent.append(info, actions);
+    }
+
+    function showKbForm(kb) {
+        editingKbId = kb ? kb.id : null;
+        el.kbNameInput.value = kb ? (kb.name || '') : '';
+        el.kbDescInput.value = kb ? (kb.description || '') : '';
+        el.kbForm.hidden = false;
+        el.kbNameInput.focus();
+    }
+
+    function hideKbForm() {
+        editingKbId = null;
+        el.kbForm.hidden = true;
+        el.kbNameInput.value = '';
+        el.kbDescInput.value = '';
+    }
+
+    async function saveKnowledgeBase(event) {
+        if (event) event.preventDefault();
+        const name = el.kbNameInput.value.trim();
+        if (!name) {
+            setKbStatus('请填写知识库名称', true);
+            el.kbNameInput.focus();
+            return;
+        }
+        const payload = {
+            name: name,
+            description: el.kbDescInput.value.trim()
+        };
+        const editing = editingKbId != null;
+        try {
+            const data = await knowledgeApi(
+                editing ? '/api/knowledge/bases/' + editingKbId : '/api/knowledge/bases',
+                {
+                    method: editing ? 'PUT' : 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            hideKbForm();
+            if (!editing && data && data.id != null) {
+                selectedKbId = data.id;
+            }
+            await reloadKnowledgePanel();
+            setKbStatus(editing ? '知识库已保存' : '知识库已创建，可以上传文档了');
+        } catch (e) {
+            setKbStatus((editing ? '保存失败：' : '创建失败：') + e.message, true);
+        }
+    }
+
+    async function toggleKnowledgeBase(kb, btn) {
+        if (btn.disabled) return;
+        const nextStatus = kb.status === 1 ? 0 : 1;
+        btn.disabled = true;
+        btn.textContent = '处理中…';
+        try {
+            await knowledgeApi('/api/knowledge/bases/' + kb.id, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: nextStatus })
+            });
+            await loadKnowledgeBases();
+            setKbStatus(nextStatus === 1
+                ? '已启用“' + kb.name + '”，现在会参与检索'
+                : '已停用“' + kb.name + '”，不会再被检索到');
+        } catch (e) {
+            btn.disabled = false;
+            btn.textContent = kb.status === 1 ? '停用' : '启用';
+            setKbStatus('操作失败：' + e.message, true);
+        }
+    }
+
+    async function deleteKnowledgeBase(kb, btn) {
+        if (btn.disabled) return;
+        if (!window.confirm('确定删除知识库“' + kb.name + '”吗？只有空知识库可以删除。')) return;
+        btn.disabled = true;
+        btn.textContent = '删除中…';
+        try {
+            await knowledgeApi('/api/knowledge/bases/' + kb.id, { method: 'DELETE' });
+            if (selectedKbId === kb.id) {
+                selectedKbId = null;
+            }
+            await reloadKnowledgePanel();
+            setKbStatus('知识库已删除');
+        } catch (e) {
+            btn.disabled = false;
+            btn.textContent = '删除';
+            setKbStatus('删除失败：' + e.message, true);
+        }
     }
 
     function closeKnowledgePreview() {
@@ -963,7 +1195,10 @@
 
     async function loadKnowledge() {
         try {
-            const res = await fetch('/api/knowledge/documents');
+            const url = selectedKbId == null
+                ? '/api/knowledge/documents'
+                : '/api/knowledge/documents?knowledgeBaseId=' + encodeURIComponent(selectedKbId);
+            const res = await fetch(url);
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const result = await res.json();
             if (result.code !== 200) throw new Error(result.message || '加载失败');
@@ -973,13 +1208,15 @@
 
             const pending = docs.filter(isKbPending).length;
             const failed  = docs.filter(function (d) { return d.status === 'FAILED'; }).length;
+            const current = knowledgeBases.find(function (kb) { return kb.id === selectedKbId; });
+            const prefix = current ? '“' + current.name + '”共 ' : '共 ';
 
             if (pending > 0) {
-                setKbStatus('共 ' + docs.length + ' 个文档，' + pending + ' 个处理中，页面会自动刷新…');
+                setKbStatus(prefix + docs.length + ' 个文档，' + pending + ' 个处理中，页面会自动刷新…');
             } else if (failed > 0) {
-                setKbStatus('共 ' + docs.length + ' 个文档，' + failed + ' 个索引失败');
+                setKbStatus(prefix + docs.length + ' 个文档，' + failed + ' 个索引失败');
             } else {
-                setKbStatus('共 ' + docs.length + ' 个文档');
+                setKbStatus(prefix + docs.length + ' 个文档');
             }
 
             if (pending > 0) scheduleKbPoll();
@@ -995,7 +1232,9 @@
         if (docs.length === 0) {
             const empty = document.createElement('div');
             empty.className = 'kp-empty';
-            empty.textContent = '知识库还是空的。上传一份酒店规则、产品手册或常见问题，然后在对话里直接提问。';
+            const current = knowledgeBases.find(function (kb) { return kb.id === selectedKbId; });
+            empty.textContent = (current ? '“' + current.name + '”' : '知识库')
+                + '还是空的。上传一份酒店规则、活动说明或常见问题，然后在对话里直接提问。';
             el.kbList.appendChild(empty);
             return;
         }
@@ -1091,6 +1330,9 @@
             form.append('file', file);
             const title = el.kbTitle.value.trim();
             if (title) form.append('title', title);
+            if (selectedKbId != null) {
+                form.append('knowledgeBaseId', String(selectedKbId));
+            }
 
             const res = await fetch('/api/knowledge/documents', { method: 'POST', body: form });
             const result = await res.json();
@@ -1108,7 +1350,7 @@
             el.kbFileClear.hidden = true;
             el.kbTitle.value = '';
 
-            await loadKnowledge();
+            await reloadKnowledgePanel();
             setKbStatus(message);
             scheduleKbPoll();
         } catch (e) {
@@ -1131,7 +1373,7 @@
             if (!res.ok || result.code !== 200) {
                 throw new Error(result.message || ('HTTP ' + res.status));
             }
-            await loadKnowledge();
+            await reloadKnowledgePanel();
             setKbStatus('已提交重建，正在排队…');
             scheduleKbPoll();
         } catch (e) {
@@ -1153,7 +1395,7 @@
             if (!res.ok || result.code !== 200) {
                 throw new Error(result.message || ('HTTP ' + res.status));
             }
-            await loadKnowledge();
+            await reloadKnowledgePanel();
             setKbStatus('已删除，后台正在清理向量和文件');
         } catch (e) {
             setKbStatus('删除失败：' + e.message, true);
@@ -1220,8 +1462,13 @@
     el.openKnowledge.addEventListener('click', openKnowledgePanel);
     el.closeKnowledge.addEventListener('click', closeKnowledgePanel);
     el.closeKnowledgePreview.addEventListener('click', closeKnowledgePreview);
-    el.kbRefresh.addEventListener('click', loadKnowledge);
+    el.kbRefresh.addEventListener('click', reloadKnowledgePanel);
     el.kbUpload.addEventListener('click', uploadKnowledge);
+    el.kbNew.addEventListener('click', function () {
+        showKbForm(null);
+    });
+    el.kbForm.addEventListener('submit', saveKnowledgeBase);
+    el.kbCancel.addEventListener('click', hideKbForm);
 
     el.kbFile.addEventListener('change', function () {
         const file = el.kbFile.files && el.kbFile.files[0];

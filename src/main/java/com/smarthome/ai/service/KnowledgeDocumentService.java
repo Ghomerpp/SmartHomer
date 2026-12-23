@@ -11,7 +11,7 @@ public interface KnowledgeDocumentService {
 
     KnowledgeUploadResult upload(MultipartFile file, String title, String docType, Long knowledgeBaseId);
 
-    List<KnowledgeDocumentView> list();
+    List<KnowledgeDocumentView> list(Long knowledgeBaseId);
 
     KnowledgeDocumentView get(Long id);
 

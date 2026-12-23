@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>全屋智能管家</title>
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -122,7 +122,7 @@
         <header class="kp-header">
             <div>
                 <h2 class="kp-title" id="knowledgeTitle">知识库</h2>
-                <p class="kp-sub">上传文档后会自动切分并写入向量库，对话时按语义检索引用</p>
+                <p class="kp-sub">可按活动或主题建立多个知识库，文档独立管理；停用后的知识库不参与对话检索</p>
             </div>
             <button class="icon-btn" id="closeKnowledge" title="关闭">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -131,6 +131,28 @@
                 </svg>
             </button>
         </header>
+
+        <div class="kb-manage">
+            <div class="kb-manage-head">
+                <div>
+                    <div class="kb-manage-label">知识库列表</div>
+                    <div class="kb-manage-hint">例如“每月3号活动”可单独建一个知识库，活动结束后停用即可</div>
+                </div>
+                <button class="ghost-btn" id="kbNew" type="button">+ 新建知识库</button>
+            </div>
+            <div class="kb-tabs" id="kbTabs"></div>
+            <div class="kb-current" id="kbCurrent"></div>
+            <form class="kb-form" id="kbForm" hidden>
+                <input class="text-input" id="kbNameInput" type="text" maxlength="64"
+                       placeholder="知识库名称，例如：每月3号活动">
+                <input class="text-input" id="kbDescInput" type="text" maxlength="512"
+                       placeholder="说明（可选），例如：仅 3 号当天有效的价格优惠">
+                <div class="kb-form-actions">
+                    <button class="primary-btn" id="kbSave" type="submit">保存</button>
+                    <button class="ghost-btn" id="kbCancel" type="button">取消</button>
+                </div>
+            </form>
+        </div>
 
         <div class="kp-upload">
             <div class="file-field">
@@ -198,6 +220,6 @@
     </section>
 </div>
 
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

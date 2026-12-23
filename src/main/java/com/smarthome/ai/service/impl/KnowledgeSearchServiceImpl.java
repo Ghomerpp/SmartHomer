@@ -6,8 +6,10 @@ import com.smarthome.ai.common.exception.BusinessException;
 import com.smarthome.ai.common.result.ResultCode;
 import com.smarthome.ai.config.KnowledgeProperties;
 import com.smarthome.ai.dto.resp.KnowledgeSearchResult;
+import com.smarthome.ai.entity.KnowledgeBase;
 import com.smarthome.ai.entity.KnowledgeChunk;
 import com.smarthome.ai.entity.KnowledgeDocument;
+import com.smarthome.ai.mapper.KnowledgeBaseMapper;
 import com.smarthome.ai.mapper.KnowledgeChunkMapper;
 import com.smarthome.ai.mapper.KnowledgeDocumentMapper;
 import com.smarthome.ai.service.KnowledgeSearchService;
@@ -21,6 +23,7 @@ import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -34,21 +37,25 @@ public class KnowledgeSearchServiceImpl implements KnowledgeSearchService {
 
     private static final Logger log = LoggerFactory.getLogger(KnowledgeSearchServiceImpl.class);
     private static final int MAX_TOP_K = 10;
+    private static final int KB_STATUS_ENABLED = 1;
     private static final Pattern DAY_PATTERN = Pattern.compile("周[一二三四五六日天]");
     private static final List<String> MEALS = List.of("早餐", "午餐", "晚餐");
 
     private final VectorStore vectorStore;
     private final KnowledgeChunkMapper chunkMapper;
     private final KnowledgeDocumentMapper documentMapper;
+    private final KnowledgeBaseMapper knowledgeBaseMapper;
     private final KnowledgeProperties properties;
 
     public KnowledgeSearchServiceImpl(VectorStore vectorStore,
                                       KnowledgeChunkMapper chunkMapper,
                                       KnowledgeDocumentMapper documentMapper,
+                                      KnowledgeBaseMapper knowledgeBaseMapper,
                                       KnowledgeProperties properties) {
         this.vectorStore = vectorStore;
         this.chunkMapper = chunkMapper;
         this.documentMapper = documentMapper;
+        this.knowledgeBaseMapper = knowledgeBaseMapper;
         this.properties = properties;
     }
 
@@ -61,6 +68,17 @@ public class KnowledgeSearchServiceImpl implements KnowledgeSearchService {
                 ? properties.getSearchTopK()
                 : Math.min(topK, MAX_TOP_K);
         int recall = Math.min(Math.max(limit * 2, 10), 20);
+
+        Map<Long, KnowledgeBase> bases = loadKnowledgeBases();
+        Set<Long> enabledBaseIds = new HashSet<>();
+        for (KnowledgeBase base : bases.values()) {
+            if (base.getStatus() != null && base.getStatus() == KB_STATUS_ENABLED) {
+                enabledBaseIds.add(base.getId());
+            }
+        }
+        if (enabledBaseIds.isEmpty()) {
+            return List.of();
+        }
 
         List<String> queries = expandQueries(query);
         Map<String, RecallHit> merged = new LinkedHashMap<>();
@@ -124,6 +142,10 @@ public class KnowledgeSearchServiceImpl implements KnowledgeSearchService {
             if (!KnowledgeConstants.DEFAULT_TENANT_ID.equals(chunk.getTenantId())) {
                 continue;
             }
+            KnowledgeBase base = bases.get(chunk.getKnowledgeBaseId());
+            if (base == null || base.getStatus() == null || base.getStatus() != KB_STATUS_ENABLED) {
+                continue;
+            }
             // 兜底：即使 Worker 还没删掉向量，已删除/未就绪的文档也不能被检索到
             KnowledgeDocument document = documentMapper.selectById(chunk.getDocumentId());
             if (document == null || !KnowledgeConstants.STATUS_READY.equals(document.getStatus())) {
@@ -137,14 +159,16 @@ public class KnowledgeSearchServiceImpl implements KnowledgeSearchService {
                     chunk.getContent(),
                     score,
                     chunk.getPageNo(),
-                    chunk.getSection()));
+                    chunk.getSection(),
+                    base.getId(),
+                    base.getName()));
         }
 
         String day = findDay(query);
         int finalLimit = limit;
         if (day != null && isMenuQuery(query)) {
             results.removeIf(result -> hasOtherDay(result.section(), day));
-            addDayMenuChunks(results, seenChunks, day);
+            addDayMenuChunks(results, seenChunks, day, bases, enabledBaseIds);
             finalLimit = Math.max(limit, 60);
         }
 
@@ -158,9 +182,12 @@ public class KnowledgeSearchServiceImpl implements KnowledgeSearchService {
 
     private void addDayMenuChunks(List<KnowledgeSearchResult> results,
                                   Set<Long> seenChunks,
-                                  String day) {
+                                  String day,
+                                  Map<Long, KnowledgeBase> bases,
+                                  Set<Long> enabledBaseIds) {
         List<KnowledgeChunk> chunks = chunkMapper.selectList(new LambdaQueryWrapper<KnowledgeChunk>()
                 .eq(KnowledgeChunk::getTenantId, KnowledgeConstants.DEFAULT_TENANT_ID)
+                .in(KnowledgeChunk::getKnowledgeBaseId, enabledBaseIds)
                 .like(KnowledgeChunk::getSection, day)
                 .orderByAsc(KnowledgeChunk::getDocumentId)
                 .orderByAsc(KnowledgeChunk::getChunkIndex)
@@ -171,6 +198,10 @@ public class KnowledgeSearchServiceImpl implements KnowledgeSearchService {
         Map<Long, KnowledgeDocument> documents = new LinkedHashMap<>();
         for (KnowledgeChunk chunk : chunks) {
             if (!seenChunks.add(chunk.getId())) {
+                continue;
+            }
+            KnowledgeBase base = bases.get(chunk.getKnowledgeBaseId());
+            if (base == null || base.getStatus() == null || base.getStatus() != KB_STATUS_ENABLED) {
                 continue;
             }
             KnowledgeDocument document = documents.computeIfAbsent(chunk.getDocumentId(),
@@ -185,8 +216,22 @@ public class KnowledgeSearchServiceImpl implements KnowledgeSearchService {
                     chunk.getContent(),
                     1.0,
                     chunk.getPageNo(),
-                    chunk.getSection()));
+                    chunk.getSection(),
+                    base.getId(),
+                    base.getName()));
         }
+    }
+
+    private Map<Long, KnowledgeBase> loadKnowledgeBases() {
+        List<KnowledgeBase> bases = knowledgeBaseMapper.selectList(new LambdaQueryWrapper<KnowledgeBase>()
+                .eq(KnowledgeBase::getTenantId, KnowledgeConstants.DEFAULT_TENANT_ID));
+        Map<Long, KnowledgeBase> map = new HashMap<>();
+        if (bases != null) {
+            for (KnowledgeBase base : bases) {
+                map.put(base.getId(), base);
+            }
+        }
+        return map;
     }
 
     private List<String> expandQueries(String query) {

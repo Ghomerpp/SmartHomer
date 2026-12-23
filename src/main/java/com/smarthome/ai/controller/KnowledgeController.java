@@ -1,17 +1,24 @@
 package com.smarthome.ai.controller;
 
 import com.smarthome.ai.common.result.Result;
+import com.smarthome.ai.dto.req.KnowledgeBaseCreateRequest;
+import com.smarthome.ai.dto.req.KnowledgeBaseUpdateRequest;
+import com.smarthome.ai.dto.resp.KnowledgeBaseView;
 import com.smarthome.ai.dto.resp.KnowledgeDocumentPreviewView;
 import com.smarthome.ai.dto.resp.KnowledgeDocumentView;
 import com.smarthome.ai.dto.resp.KnowledgeSearchResult;
 import com.smarthome.ai.dto.resp.KnowledgeUploadResult;
+import com.smarthome.ai.service.KnowledgeBaseService;
 import com.smarthome.ai.service.KnowledgeDocumentService;
 import com.smarthome.ai.service.KnowledgeSearchService;
+import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -26,11 +33,36 @@ public class KnowledgeController {
 
     private final KnowledgeDocumentService documentService;
     private final KnowledgeSearchService searchService;
+    private final KnowledgeBaseService knowledgeBaseService;
 
     public KnowledgeController(KnowledgeDocumentService documentService,
-                               KnowledgeSearchService searchService) {
+                               KnowledgeSearchService searchService,
+                               KnowledgeBaseService knowledgeBaseService) {
         this.documentService = documentService;
         this.searchService = searchService;
+        this.knowledgeBaseService = knowledgeBaseService;
+    }
+
+    @GetMapping("/bases")
+    public Result<List<KnowledgeBaseView>> listBases() {
+        return Result.success(knowledgeBaseService.list());
+    }
+
+    @PostMapping("/bases")
+    public Result<KnowledgeBaseView> createBase(@Valid @RequestBody KnowledgeBaseCreateRequest request) {
+        return Result.success(knowledgeBaseService.create(request));
+    }
+
+    @PutMapping("/bases/{id}")
+    public Result<KnowledgeBaseView> updateBase(@PathVariable("id") Long id,
+                                                @Valid @RequestBody KnowledgeBaseUpdateRequest request) {
+        return Result.success(knowledgeBaseService.update(id, request));
+    }
+
+    @DeleteMapping("/bases/{id}")
+    public Result<Void> deleteBase(@PathVariable("id") Long id) {
+        knowledgeBaseService.delete(id);
+        return Result.success();
     }
 
     @PostMapping(value = "/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -42,8 +74,9 @@ public class KnowledgeController {
     }
 
     @GetMapping("/documents")
-    public Result<List<KnowledgeDocumentView>> list() {
-        return Result.success(documentService.list());
+    public Result<List<KnowledgeDocumentView>> list(
+            @RequestParam(value = "knowledgeBaseId", required = false) Long knowledgeBaseId) {
+        return Result.success(documentService.list(knowledgeBaseId));
     }
 
     @GetMapping("/documents/{id}")

@@ -106,11 +106,12 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
     }
 
     @Override
-    public List<KnowledgeDocumentView> list() {
+    public List<KnowledgeDocumentView> list(Long knowledgeBaseId) {
         List<KnowledgeDocument> documents = documentMapper.selectList(
                 new LambdaQueryWrapper<KnowledgeDocument>()
                         .eq(KnowledgeDocument::getTenantId, KnowledgeConstants.DEFAULT_TENANT_ID)
                         .ne(KnowledgeDocument::getStatus, KnowledgeConstants.STATUS_DELETED)
+                        .eq(knowledgeBaseId != null, KnowledgeDocument::getKnowledgeBaseId, knowledgeBaseId)
                         .orderByDesc(KnowledgeDocument::getId));
         return documents.stream().map(this::toView).toList();
     }
@@ -256,7 +257,8 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
     private KnowledgeBase resolveKnowledgeBase(Long knowledgeBaseId) {
         if (knowledgeBaseId != null) {
             KnowledgeBase knowledgeBase = knowledgeBaseMapper.selectById(knowledgeBaseId);
-            if (knowledgeBase == null) {
+            if (knowledgeBase == null
+                    || !KnowledgeConstants.DEFAULT_TENANT_ID.equals(knowledgeBase.getTenantId())) {
                 throw new BusinessException(ResultCode.NOT_FOUND, "知识库不存在");
             }
             return knowledgeBase;
@@ -313,7 +315,8 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
     }
 
     private KnowledgeDocumentView toView(KnowledgeDocument document) {
-        return new KnowledgeDocumentView(document.getId(), document.getTitle(), document.getFileName(),
+        return new KnowledgeDocumentView(document.getId(), document.getKnowledgeBaseId(),
+                document.getTitle(), document.getFileName(),
                 document.getDocType(), document.getStatus(), document.getChunkCount(),
                 document.getErrorMessage(), document.getCreatedAt(), document.getProcessingFinishedAt());
     }

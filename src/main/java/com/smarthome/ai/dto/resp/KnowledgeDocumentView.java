@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record KnowledgeDocumentView(
         Long id,
+        Long knowledgeBaseId,
         String title,
         String fileName,
         String docType,
