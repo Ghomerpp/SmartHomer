@@ -28,7 +28,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/knowledge")
+@RequestMapping("/api/v1")
 public class KnowledgeController {
 
     private final KnowledgeDocumentService documentService;
@@ -43,29 +43,29 @@ public class KnowledgeController {
         this.knowledgeBaseService = knowledgeBaseService;
     }
 
-    @GetMapping("/bases")
+    @GetMapping("/knowledge-bases")
     public Result<List<KnowledgeBaseView>> listBases() {
         return Result.success(knowledgeBaseService.list());
     }
 
-    @PostMapping("/bases")
+    @PostMapping("/knowledge-bases")
     public Result<KnowledgeBaseView> createBase(@Valid @RequestBody KnowledgeBaseCreateRequest request) {
         return Result.success(knowledgeBaseService.create(request));
     }
 
-    @PutMapping("/bases/{id}")
+    @PutMapping("/knowledge-bases/{id}")
     public Result<KnowledgeBaseView> updateBase(@PathVariable("id") Long id,
                                                 @Valid @RequestBody KnowledgeBaseUpdateRequest request) {
         return Result.success(knowledgeBaseService.update(id, request));
     }
 
-    @DeleteMapping("/bases/{id}")
+    @DeleteMapping("/knowledge-bases/{id}")
     public Result<Void> deleteBase(@PathVariable("id") Long id) {
         knowledgeBaseService.delete(id);
         return Result.success();
     }
 
-    @PostMapping(value = "/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(value = "/knowledge-documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Result<KnowledgeUploadResult> upload(@RequestPart("file") MultipartFile file,
                                                 @RequestParam(value = "title", required = false) String title,
                                                 @RequestParam(value = "docType", required = false) String docType,
@@ -73,34 +73,34 @@ public class KnowledgeController {
         return Result.success(documentService.upload(file, title, docType, knowledgeBaseId));
     }
 
-    @GetMapping("/documents")
+    @GetMapping("/knowledge-documents")
     public Result<List<KnowledgeDocumentView>> list(
             @RequestParam(value = "knowledgeBaseId", required = false) Long knowledgeBaseId) {
         return Result.success(documentService.list(knowledgeBaseId));
     }
 
-    @GetMapping("/documents/{id}")
+    @GetMapping("/knowledge-documents/{id}")
     public Result<KnowledgeDocumentView> get(@PathVariable("id") Long id) {
         return Result.success(documentService.get(id));
     }
 
-    @GetMapping("/documents/{id}/preview")
+    @GetMapping("/knowledge-documents/{id}/chunks")
     public Result<KnowledgeDocumentPreviewView> preview(@PathVariable("id") Long id) {
         return Result.success(documentService.preview(id));
     }
 
-    @DeleteMapping("/documents/{id}")
+    @DeleteMapping("/knowledge-documents/{id}")
     public Result<Void> delete(@PathVariable("id") Long id) {
         documentService.delete(id);
         return Result.success();
     }
 
-    @PostMapping("/documents/{id}/reindex")
+    @PostMapping("/knowledge-documents/{id}/index-tasks")
     public Result<KnowledgeDocumentView> reindex(@PathVariable("id") Long id) {
         return Result.success(documentService.reindex(id));
     }
 
-    @GetMapping("/search")
+    @GetMapping("/knowledge-chunks")
     public Result<List<KnowledgeSearchResult>> search(@RequestParam("query") String query,
                                                       @RequestParam(value = "topK", required = false) Integer topK) {
         return Result.success(searchService.search(query, topK));

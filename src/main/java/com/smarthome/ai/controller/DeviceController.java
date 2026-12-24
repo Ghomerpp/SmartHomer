@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/devices")
+@RequestMapping("/api/v1")
 public class DeviceController {
 
     private final DeviceSyncService deviceSyncService;
@@ -25,12 +25,12 @@ public class DeviceController {
         this.deviceService = deviceService;
     }
 
-    @GetMapping
+    @GetMapping("/devices")
     public Result<List<DeviceView>> list() {
         return Result.success(deviceService.listDevices());
     }
 
-    @PostMapping("/sync")
+    @PostMapping("/device-sync-jobs")
     public Result<DeviceSyncResult> sync() {
         DeviceSyncResult result = deviceSyncService.sync();
         if (result.error() != null) {

@@ -49,8 +49,8 @@
     function logout() {
         const current = localStorage.getItem(TOKEN_KEY);
         if (current) {
-            fetch('/api/auth/logout', {
-                method: 'POST',
+            fetch('/api/v1/auth/sessions/current', {
+                method: 'DELETE',
                 headers: { 'Authorization': 'Bearer ' + current },
                 keepalive: true
             }).catch(function () {});
@@ -99,7 +99,7 @@
         el.loginBtn.disabled = true;
         el.loginError.textContent = '';
         try {
-            const data = await api('/api/auth/login', {
+            const data = await api('/api/v1/auth/sessions', {
                 method: 'POST',
                 body: JSON.stringify({ username: username, password: password }),
             });
@@ -123,7 +123,7 @@
             return;
         }
         try {
-            staff = await api('/api/auth/me');
+            staff = await api('/api/v1/auth/sessions/current');
             showDashboard();
             await loadPending();
         } catch (e) {
@@ -134,7 +134,7 @@
     async function loadPending() {
         el.pendingList.innerHTML = '';
         try {
-            const items = await api('/api/admin/preferences/candidates/pending');
+            const items = await api('/api/v1/admin/preference-candidates?status=PENDING');
             renderPending(items || []);
         } catch (e) {
             const empty = document.createElement('div');
@@ -315,8 +315,8 @@
             if (mergeIntoPreferenceId) {
                 body.mergeIntoPreferenceId = mergeIntoPreferenceId;
             }
-            await api('/api/admin/preferences/candidates/' + candidateId + '/review', {
-                method: 'POST',
+            await api('/api/v1/admin/preference-candidates/' + candidateId, {
+                method: 'PATCH',
                 body: JSON.stringify(body),
             });
             await loadPending();
@@ -359,10 +359,9 @@
 
         el.gpSearchBtn.disabled = true;
         try {
-            const profile = await api('/api/admin/guest-preferences/lookup', {
-                method: 'POST',
-                headers: gpHeaders(),
-                body: JSON.stringify({ phone: phone, idCard: idCard })
+            const profile = await api('/api/v1/admin/guest-preferences?phone='
+                + encodeURIComponent(phone) + '&idCard=' + encodeURIComponent(idCard), {
+                headers: gpHeaders()
             });
             gpGuestId = profile.guestId;
             renderGuestPreferences(profile);
@@ -452,7 +451,7 @@
             return;
         }
         try {
-            await api('/api/admin/guest-preferences/' + item.id, {
+            await api('/api/v1/admin/guest-preferences/' + item.id, {
                 method: 'PATCH',
                 headers: gpHeaders(),
                 body: JSON.stringify({
@@ -472,7 +471,7 @@
             return;
         }
         try {
-            await api('/api/admin/guest-preferences/' + item.id, {
+            await api('/api/v1/admin/guest-preferences/' + item.id, {
                 method: 'DELETE',
                 headers: gpHeaders()
             });
@@ -493,7 +492,7 @@
             return;
         }
         try {
-            await api('/api/admin/guest-preferences/guests/' + gpGuestId, {
+            await api('/api/v1/admin/guests/' + gpGuestId + '/preferences', {
                 method: 'POST',
                 headers: gpHeaders(),
                 body: JSON.stringify({

@@ -4,14 +4,18 @@ import com.smarthome.ai.common.exception.BusinessException;
 import com.smarthome.ai.common.result.Result;
 import com.smarthome.ai.common.security.RoomDeviceContext;
 import com.smarthome.ai.common.security.RoomDevicePrincipal;
+import com.smarthome.ai.dto.req.RoomChatMessageRequest;
 import com.smarthome.ai.dto.resp.ChatMessageView;
 import com.smarthome.ai.service.RoomChatService;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
@@ -23,11 +27,11 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * 房间 AI 对话：复用 /api/chat 的同一套模型与工具链路，会话按入住隔离。
+ * 房间 AI 对话：复用对话链路，会话按入住隔离。
  * 设备身份由 RoomDeviceAuthFilter 通过 X-Room-Token 注入。
  */
 @RestController
-@RequestMapping("/api/room/chat")
+@RequestMapping("/api/v1/room-devices/current")
 public class RoomChatController {
 
     private static final Logger log = LoggerFactory.getLogger(RoomChatController.class);
@@ -38,9 +42,17 @@ public class RoomChatController {
         this.roomChatService = roomChatService;
     }
 
-    @GetMapping(value = "/stream", produces = "text/plain;charset=UTF-8")
-    public StreamingResponseBody stream(@RequestParam("message") String message,
-                                        HttpServletResponse response) throws IOException {
+    @GetMapping("/messages")
+    public Result<List<ChatMessageView>> messages() {
+        return Result.success(roomChatService.messages());
+    }
+
+    @PostMapping(value = "/messages",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = "text/plain;charset=UTF-8")
+    public StreamingResponseBody sendMessage(@Valid @RequestBody RoomChatMessageRequest request,
+                                             HttpServletResponse response) throws IOException {
+        String message = request.message();
         response.setContentType("text/plain;charset=UTF-8");
         response.setHeader("Cache-Control", "no-cache");
         response.setHeader("X-Accel-Buffering", "no");
@@ -80,11 +92,6 @@ public class RoomChatController {
                 write(writer, "抱歉，服务暂时不可用，请稍后再试。", sid, clientGone);
             }
         };
-    }
-
-    @GetMapping("/messages")
-    public Result<List<ChatMessageView>> messages() {
-        return Result.success(roomChatService.messages());
     }
 
     private void write(Writer writer, String text, String sessionId, AtomicBoolean clientGone) {

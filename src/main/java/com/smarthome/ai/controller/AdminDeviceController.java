@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/admin/devices")
+@RequestMapping("/api/v1/admin")
 public class AdminDeviceController {
 
     private final DeviceAdminService deviceAdminService;
@@ -24,23 +24,23 @@ public class AdminDeviceController {
         this.deviceAdminService = deviceAdminService;
     }
 
-    @GetMapping
+    @GetMapping("/devices")
     public Result<List<AdminDeviceView>> list() {
         return Result.success(deviceAdminService.list());
     }
 
-    @PatchMapping("/{id}")
+    @PatchMapping("/devices/{id}")
     public Result<AdminDeviceView> bindRoom(@PathVariable("id") Long id,
                                             @RequestBody UpdateDeviceRoomRequest request) {
         return Result.success(deviceAdminService.bindRoom(id, request.roomId()));
     }
 
-    @GetMapping("/sync-check")
+    @GetMapping("/devices/sync-status")
     public Result<DeviceSyncCheckView> syncCheck() {
         return Result.success(deviceAdminService.syncCheck());
     }
 
-    @GetMapping("/ha-url")
+    @GetMapping("/home-assistant-url")
     public Result<String> haUrl() {
         return Result.success(deviceAdminService.consoleUrl());
     }

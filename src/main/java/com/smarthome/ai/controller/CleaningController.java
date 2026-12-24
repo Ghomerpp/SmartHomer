@@ -1,18 +1,24 @@
 package com.smarthome.ai.controller;
 
+import com.smarthome.ai.common.exception.BusinessException;
 import com.smarthome.ai.common.result.Result;
+import com.smarthome.ai.common.result.ResultCode;
+import com.smarthome.ai.dto.req.UpdateCleaningRequest;
 import com.smarthome.ai.dto.resp.CleaningRequestView;
 import com.smarthome.ai.service.CleaningService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Locale;
 
 @RestController
-@RequestMapping("/api/cleaning")
+@RequestMapping("/api/v1/cleaning-requests")
 public class CleaningController {
 
     private final CleaningService cleaningService;
@@ -21,13 +27,17 @@ public class CleaningController {
         this.cleaningService = cleaningService;
     }
 
-    @GetMapping("/requests")
+    @GetMapping
     public Result<List<CleaningRequestView>> pending() {
         return Result.success(cleaningService.listPending());
     }
 
-    @PostMapping("/requests/{id}/complete")
-    public Result<CleaningRequestView> complete(@PathVariable("id") Long id) {
+    @PatchMapping("/{id}")
+    public Result<CleaningRequestView> update(@PathVariable("id") Long id,
+                                              @Valid @RequestBody UpdateCleaningRequest request) {
+        if (!"DONE".equals(request.status().trim().toUpperCase(Locale.ROOT))) {
+            throw new BusinessException(ResultCode.PARAM_ERROR, "清洁任务仅支持更新状态为 DONE");
+        }
         return Result.success(cleaningService.complete(id));
     }
 }

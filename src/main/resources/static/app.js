@@ -342,7 +342,7 @@
 
     async function loadSessions() {
         try {
-            const res = await fetch('/api/chat/sessions');
+            const res = await fetch('/api/v1/chat/sessions');
             const result = await res.json();
             if (!res.ok || result.code !== 200) {
                 throw new Error(result.message || ('HTTP ' + res.status));
@@ -467,7 +467,7 @@
     }
 
     async function patchSession(sessionId, body) {
-        const res = await fetch('/api/chat/sessions/' + encodeURIComponent(sessionId), {
+        const res = await fetch('/api/v1/chat/sessions/' + encodeURIComponent(sessionId), {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body),
@@ -521,7 +521,7 @@
         el.chatTitle.textContent = session ? (session.title || '对话') : '对话';
 
         try {
-            const res = await fetch('/api/chat/sessions/' + encodeURIComponent(id) + '/messages');
+            const res = await fetch('/api/v1/chat/sessions/' + encodeURIComponent(id) + '/messages');
             const result = await res.json();
             if (!res.ok || result.code !== 200) {
                 throw new Error(result.message || ('HTTP ' + res.status));
@@ -555,7 +555,7 @@
         if (!window.confirm('删除这个对话记录吗？')) return;
 
         try {
-            const res = await fetch('/api/chat/sessions/' + encodeURIComponent(id), { method: 'DELETE' });
+            const res = await fetch('/api/v1/chat/sessions/' + encodeURIComponent(id), { method: 'DELETE' });
             const result = await res.json();
             if (!res.ok || result.code !== 200) {
                 throw new Error(result.message || ('HTTP ' + res.status));
@@ -621,8 +621,10 @@
 
         /* 4. 流式读取 */
         try {
-            const res = await fetch('/api/chat/stream?message=' + encodeURIComponent(message)
-                + '&sessionId=' + encodeURIComponent(sessionId), {
+            const res = await fetch('/api/v1/chat/messages', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: message, sessionId: sessionId }),
                 signal: abortCtrl.signal,
             });
             if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -682,7 +684,7 @@
 
     async function fetchLlmModels(provider) {
         try {
-            const res = await fetch('/api/llm/models?provider=' + encodeURIComponent(provider));
+            const res = await fetch('/api/v1/llm-models?provider=' + encodeURIComponent(provider));
             const result = await res.json();
             if (!res.ok || result.code !== 200) return [];
             return Array.isArray(result.data) ? result.data : [];
@@ -781,7 +783,7 @@
     async function loadLlmConfig() {
         el.llmCurrent.disabled = true;
         try {
-            const res = await fetch('/api/llm/config');
+            const res = await fetch('/api/v1/llm-config');
             const result = await res.json();
             if (!res.ok || result.code !== 200) {
                 throw new Error(result.message || ('HTTP ' + res.status));
@@ -804,7 +806,7 @@
 
     async function refreshLlmStatus() {
         try {
-            const res = await fetch('/api/llm/config');
+            const res = await fetch('/api/v1/llm-config');
             const result = await res.json();
             if (!res.ok || result.code !== 200) return;
             renderLlmUi(result.data || {}, llmModelsByProvider);
@@ -818,8 +820,8 @@
         el.llmDot.classList.add('busy');
         setLlmStatus('');
         try {
-            const res = await fetch('/api/llm/config', {
-                method: 'POST',
+            const res = await fetch('/api/v1/llm-config', {
+                method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ provider: provider, model: model }),
             });
@@ -912,7 +914,7 @@
 
     async function loadKnowledgeBases() {
         try {
-            const data = await knowledgeApi('/api/knowledge/bases');
+            const data = await knowledgeApi('/api/v1/knowledge-bases');
             knowledgeBases = Array.isArray(data) ? data : [];
             if (!knowledgeBases.some(function (kb) { return kb.id === selectedKbId; })) {
                 const defaultBase = knowledgeBases.find(function (kb) {
@@ -1053,7 +1055,7 @@
         const editing = editingKbId != null;
         try {
             const data = await knowledgeApi(
-                editing ? '/api/knowledge/bases/' + editingKbId : '/api/knowledge/bases',
+                editing ? '/api/v1/knowledge-bases/' + editingKbId : '/api/v1/knowledge-bases',
                 {
                     method: editing ? 'PUT' : 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -1076,7 +1078,7 @@
         btn.disabled = true;
         btn.textContent = '处理中…';
         try {
-            await knowledgeApi('/api/knowledge/bases/' + kb.id, {
+            await knowledgeApi('/api/v1/knowledge-bases/' + kb.id, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ status: nextStatus })
@@ -1098,7 +1100,7 @@
         btn.disabled = true;
         btn.textContent = '删除中…';
         try {
-            await knowledgeApi('/api/knowledge/bases/' + kb.id, { method: 'DELETE' });
+            await knowledgeApi('/api/v1/knowledge-bases/' + kb.id, { method: 'DELETE' });
             if (selectedKbId === kb.id) {
                 selectedKbId = null;
             }
@@ -1123,7 +1125,7 @@
         el.knowledgePreviewMeta.textContent = '';
         el.knowledgePreviewBody.innerHTML = '';
         try {
-            const res = await fetch('/api/knowledge/documents/' + id + '/preview');
+            const res = await fetch('/api/v1/knowledge-documents/' + id + '/chunks');
             const result = await res.json();
             if (!res.ok || result.code !== 200) {
                 throw new Error(result.message || ('HTTP ' + res.status));
@@ -1196,8 +1198,8 @@
     async function loadKnowledge() {
         try {
             const url = selectedKbId == null
-                ? '/api/knowledge/documents'
-                : '/api/knowledge/documents?knowledgeBaseId=' + encodeURIComponent(selectedKbId);
+                ? '/api/v1/knowledge-documents'
+                : '/api/v1/knowledge-documents?knowledgeBaseId=' + encodeURIComponent(selectedKbId);
             const res = await fetch(url);
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const result = await res.json();
@@ -1334,7 +1336,7 @@
                 form.append('knowledgeBaseId', String(selectedKbId));
             }
 
-            const res = await fetch('/api/knowledge/documents', { method: 'POST', body: form });
+            const res = await fetch('/api/v1/knowledge-documents', { method: 'POST', body: form });
             const result = await res.json();
             if (!res.ok || result.code !== 200) {
                 throw new Error(result.message || ('HTTP ' + res.status));
@@ -1368,7 +1370,7 @@
         btn.disabled = true;
         btn.textContent = '提交中…';
         try {
-            const res = await fetch('/api/knowledge/documents/' + id + '/reindex', { method: 'POST' });
+            const res = await fetch('/api/v1/knowledge-documents/' + id + '/index-tasks', { method: 'POST' });
             const result = await res.json();
             if (!res.ok || result.code !== 200) {
                 throw new Error(result.message || ('HTTP ' + res.status));
@@ -1390,7 +1392,7 @@
         btn.disabled = true;
         btn.textContent = '删除中…';
         try {
-            const res = await fetch('/api/knowledge/documents/' + id, { method: 'DELETE' });
+            const res = await fetch('/api/v1/knowledge-documents/' + id, { method: 'DELETE' });
             const result = await res.json();
             if (!res.ok || result.code !== 200) {
                 throw new Error(result.message || ('HTTP ' + res.status));
@@ -1513,7 +1515,7 @@
         el.syncDevices.disabled = true;
         el.syncStatus.textContent = '正在同步设备…';
         try {
-            const res = await fetch('/api/devices/sync', { method: 'POST' });
+            const res = await fetch('/api/v1/device-sync-jobs', { method: 'POST' });
             if (!res.ok) throw new Error('HTTP ' + res.status);
 
             const result = await res.json();

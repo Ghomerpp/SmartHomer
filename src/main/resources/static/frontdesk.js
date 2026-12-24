@@ -27,7 +27,7 @@
         el.loginBtn.disabled = true;
         el.loginError.textContent = '';
         try {
-            const res = await fetch('/api/auth/login', {
+            const res = await fetch('/api/v1/auth/sessions', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ username: username, password: password }),
@@ -52,7 +52,7 @@
             return;
         }
         try {
-            const res = await fetch('/api/auth/me', {
+            const res = await fetch('/api/v1/auth/sessions/current', {
                 headers: { 'Authorization': 'Bearer ' + token },
             });
             const result = await res.json();

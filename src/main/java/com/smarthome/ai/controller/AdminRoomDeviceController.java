@@ -8,6 +8,7 @@ import com.smarthome.ai.dto.resp.RoomDeviceView;
 import com.smarthome.ai.dto.resp.RoomPairCodeView;
 import com.smarthome.ai.service.RoomDeviceService;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/admin/room-devices")
+@RequestMapping("/api/v1/admin/room-devices")
 public class AdminRoomDeviceController {
 
     private final RoomDeviceService roomDeviceService;
@@ -29,7 +30,7 @@ public class AdminRoomDeviceController {
         this.roomDeviceService = roomDeviceService;
     }
 
-    @PostMapping("/batch")
+    @PostMapping
     public Result<RoomDeviceBatchView> batchCreate(@Valid @RequestBody CreateRoomDevicesRequest request) {
         return Result.success(roomDeviceService.batchCreate(request));
     }
@@ -43,12 +44,12 @@ public class AdminRoomDeviceController {
         return Result.success(roomDeviceService.list(hotelId, floor, status, keyword));
     }
 
-    @PostMapping("/{id}/pair-code")
+    @PostMapping("/{id}/pair-codes")
     public Result<RoomPairCodeView> generatePairCode(@PathVariable("id") Long id) {
         return Result.success(roomDeviceService.generatePairCode(id));
     }
 
-    @PostMapping("/{id}/revoke")
+    @DeleteMapping("/{id}/pairing")
     public Result<Void> revoke(@PathVariable("id") Long id) {
         roomDeviceService.revoke(id);
         return Result.success(null);

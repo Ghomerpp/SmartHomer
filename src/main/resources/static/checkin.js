@@ -429,7 +429,7 @@
             return;
         }
         try {
-            staff = await api('/api/auth/me');
+            staff = await api('/api/v1/auth/sessions/current');
             localStorage.setItem(STAFF_KEY, JSON.stringify(staff));
             showApp();
             await loadRooms();
@@ -441,7 +441,7 @@
     async function loadRooms() {
         el.roomSelect.innerHTML = '';
         try {
-            const rooms = await api('/api/guests/rooms?hotelId=' + encodeURIComponent(hotelId));
+            const rooms = await api('/api/v1/rooms?hotelId=' + encodeURIComponent(hotelId));
             const available = (rooms || []).filter(function (room) {
                 return room.available;
             });
@@ -503,7 +503,7 @@
 
     async function lookupPhone(phone) {
         try {
-            const guest = await api('/api/guests/lookup-by-phone?hotelId='
+            const guest = await api('/api/v1/guests?hotelId='
                 + encodeURIComponent(hotelId) + '&phone=' + encodeURIComponent(phone));
             if (phone !== el.phone.value) {
                 return;
@@ -552,7 +552,7 @@
         el.checkInBtn.disabled = true;
         setStatus('正在办理入住…', false);
         try {
-            const data = await api('/api/guests/check-in', {
+            const data = await api('/api/v1/stays', {
                 method: 'POST',
                 body: JSON.stringify({
                     hotelId: hotelId,
@@ -631,8 +631,8 @@
     el.logoutBtn.addEventListener('click', function () {
         const token = localStorage.getItem(TOKEN_KEY);
         if (token) {
-            fetch('/api/auth/logout', {
-                method: 'POST',
+            fetch('/api/v1/auth/sessions/current', {
+                method: 'DELETE',
                 headers: { 'Authorization': 'Bearer ' + token },
                 keepalive: true
             }).catch(function () {});

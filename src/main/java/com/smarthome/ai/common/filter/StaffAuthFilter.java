@@ -22,19 +22,20 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
- * 员工接口鉴权：/api/guests、/api/staff、/api/auth/me 需要 Bearer Token。
- * 其他旧接口暂未纳入，后续逐步收紧。
+ * 员工接口鉴权：员工/管理/前台/清洁工端接口需要 Bearer Token。
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class StaffAuthFilter extends OncePerRequestFilter {
 
     private static final List<String> PROTECTED_PREFIXES = List.of(
-            "/api/guests",
-            "/api/staff",
-            "/api/admin",
-            "/api/auth/me",
-            "/api/cleaning"
+            "/api/v1/guests",
+            "/api/v1/rooms",
+            "/api/v1/stays",
+            "/api/v1/staff-members",
+            "/api/v1/admin",
+            "/api/v1/auth/sessions/current",
+            "/api/v1/cleaning-requests"
     );
 
     private final StaffTokenService tokenService;

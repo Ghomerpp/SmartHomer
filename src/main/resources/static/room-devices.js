@@ -71,8 +71,8 @@
     function logout() {
         const current = localStorage.getItem(TOKEN_KEY);
         if (current) {
-            fetch('/api/auth/logout', {
-                method: 'POST',
+            fetch('/api/v1/auth/sessions/current', {
+                method: 'DELETE',
                 headers: { 'Authorization': 'Bearer ' + current },
                 keepalive: true
             }).catch(function () {});
@@ -120,7 +120,7 @@
         el.loginBtn.disabled = true;
         el.loginError.textContent = '';
         try {
-            const data = await api('/api/auth/login', {
+            const data = await api('/api/v1/auth/sessions', {
                 method: 'POST',
                 body: JSON.stringify({ username: username, password: password }),
             });
@@ -144,7 +144,7 @@
             return;
         }
         try {
-            staff = await api('/api/auth/me');
+            staff = await api('/api/v1/auth/sessions/current');
             showDashboard();
             await loadDevices();
         } catch (e) {
@@ -154,7 +154,7 @@
 
     async function loadDevices() {
         try {
-            devices = await api('/api/admin/room-devices');
+            devices = await api('/api/v1/admin/room-devices');
             if (!Array.isArray(devices)) {
                 devices = [];
             }
@@ -353,7 +353,7 @@
 
     async function updateStatus(device, status) {
         try {
-            await api('/api/admin/room-devices/' + device.id, {
+            await api('/api/v1/admin/room-devices/' + device.id, {
                 method: 'PATCH',
                 body: JSON.stringify({ status: status }),
             });
@@ -369,7 +369,7 @@
             return;
         }
         try {
-            await api('/api/admin/room-devices/' + device.id + '/revoke', { method: 'POST' });
+            await api('/api/v1/admin/room-devices/' + device.id + '/pairing', { method: 'DELETE' });
             await loadDevices();
         } catch (e) {
             window.alert('解绑失败：' + e.message);
@@ -384,7 +384,7 @@
         el.pairTarget.textContent = device.roomNo + ' 房 · ' + device.deviceNo;
         el.pairModal.hidden = false;
         try {
-            const data = await api('/api/admin/room-devices/' + device.id + '/pair-code', {
+            const data = await api('/api/v1/admin/room-devices/' + device.id + '/pair-codes', {
                 method: 'POST',
             });
             currentPairCode = data.code;
@@ -426,7 +426,7 @@
                 deviceType: el.batchType.value,
                 suffix: el.batchSuffix.value.trim(),
             };
-            const data = await api('/api/admin/room-devices/batch', {
+            const data = await api('/api/v1/admin/room-devices', {
                 method: 'POST',
                 body: JSON.stringify(body),
             });

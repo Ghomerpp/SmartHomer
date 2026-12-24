@@ -20,14 +20,13 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 /**
- * 房间设备鉴权：/api/room/** 需要 X-Room-Token，/api/room/pair 除外。
+ * 房间设备鉴权：/api/v1/room-devices/current/** 需要 X-Room-Token。
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 20)
 public class RoomDeviceAuthFilter extends OncePerRequestFilter {
 
-    private static final String PREFIX = "/api/room";
-    private static final String PAIR_PATH = "/api/room/pair";
+    private static final String PREFIX = "/api/v1/room-devices/current";
 
     private final RoomDeviceService roomDeviceService;
     private final ObjectMapper objectMapper;
@@ -42,8 +41,7 @@ public class RoomDeviceAuthFilter extends OncePerRequestFilter {
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
         String path = request.getRequestURI();
-        if (!path.startsWith(PREFIX) || PAIR_PATH.equals(path)
-                || "OPTIONS".equalsIgnoreCase(request.getMethod())) {
+        if (!path.startsWith(PREFIX) || "OPTIONS".equalsIgnoreCase(request.getMethod())) {
             filterChain.doFilter(request, response);
             return;
         }

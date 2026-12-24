@@ -28,7 +28,7 @@
             return;
         }
         try {
-            const res = await fetch('/api/room/status', {
+            const res = await fetch('/api/v1/room-devices/current', {
                 headers: { 'X-Room-Token': token }
             });
             if (res.status === 200) {
@@ -54,7 +54,7 @@
         el.button.disabled = true;
         setStatus('正在配对…', false);
         try {
-            const res = await fetch('/api/room/pair', {
+            const res = await fetch('/api/v1/room-device-pairings', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({

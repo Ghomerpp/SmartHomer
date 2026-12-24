@@ -2,21 +2,24 @@ package com.smarthome.ai.controller;
 
 import com.smarthome.ai.common.exception.BusinessException;
 import com.smarthome.ai.common.result.Result;
+import com.smarthome.ai.dto.req.ChatMessageRequest;
 import com.smarthome.ai.dto.req.ChatSessionUpdateRequest;
 import com.smarthome.ai.dto.resp.ChatMessageView;
 import com.smarthome.ai.dto.resp.ChatSessionView;
 import com.smarthome.ai.service.ChatService;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.MediaType;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
@@ -29,10 +32,10 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * 对话接口：流式返回纯文本，供对话页直接读取
+ * 对话接口：POST 创建消息并以纯文本流式返回回复内容
  */
 @RestController
-@RequestMapping("/api/chat")
+@RequestMapping("/api/v1/chat")
 public class ChatController {
 
     private static final Logger log = LoggerFactory.getLogger(ChatController.class);
@@ -43,11 +46,14 @@ public class ChatController {
         this.chatService = chatService;
     }
 
-    @GetMapping(value = "/stream", produces = "text/plain;charset=UTF-8")
-    public StreamingResponseBody stream(@RequestParam("message") String message,
-                                        @RequestParam(value = "sessionId", required = false) String sessionId,
-                                        HttpServletResponse response) {
-        String sid = StringUtils.hasText(sessionId) ? sessionId.trim() : UUID.randomUUID().toString();
+    @PostMapping(value = "/messages",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = "text/plain;charset=UTF-8")
+    public StreamingResponseBody sendMessage(@Valid @RequestBody ChatMessageRequest request,
+                                             HttpServletResponse response) {
+        String message = request.message();
+        String sid = StringUtils.hasText(request.sessionId())
+                ? request.sessionId().trim() : UUID.randomUUID().toString();
         response.setContentType("text/plain;charset=UTF-8");
         response.setHeader("X-Session-Id", sid);
         response.setHeader("Cache-Control", "no-cache");

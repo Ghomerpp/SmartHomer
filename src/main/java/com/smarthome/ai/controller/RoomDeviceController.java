@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/room")
+@RequestMapping("/api/v1")
 public class RoomDeviceController {
 
     private final RoomDeviceService roomDeviceService;
@@ -23,13 +23,13 @@ public class RoomDeviceController {
         this.roomDeviceService = roomDeviceService;
     }
 
-    @PostMapping("/pair")
+    @PostMapping("/room-device-pairings")
     public Result<RoomPairResult> pair(@Valid @RequestBody PairRoomDeviceRequest request,
                                        HttpServletRequest httpRequest) {
         return Result.success(roomDeviceService.pair(request, httpRequest.getRemoteAddr()));
     }
 
-    @GetMapping("/status")
+    @GetMapping("/room-devices/current")
     public Result<RoomStatusView> status() {
         return Result.success(roomDeviceService.status());
     }

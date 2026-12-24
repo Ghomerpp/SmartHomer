@@ -59,7 +59,7 @@
     async function loadRoomOptions() {
         try {
             const hotelId = staff && staff.hotelId ? staff.hotelId : 1;
-            const rooms = await api('/api/guests/rooms?hotelId=' + encodeURIComponent(hotelId));
+            const rooms = await api('/api/v1/rooms?hotelId=' + encodeURIComponent(hotelId));
             const sorted = (rooms || []).slice().sort(function (a, b) {
                 const fa = Number(a.floor) || 0;
                 const fb = Number(b.floor) || 0;
@@ -101,8 +101,8 @@
         stopPolling();
         const current = localStorage.getItem(TOKEN_KEY);
         if (current) {
-            fetch('/api/auth/logout', {
-                method: 'POST',
+            fetch('/api/v1/auth/sessions/current', {
+                method: 'DELETE',
                 headers: { 'Authorization': 'Bearer ' + current },
                 keepalive: true
             }).catch(function () {});
@@ -150,7 +150,7 @@
         el.loginBtn.disabled = true;
         el.loginError.textContent = '';
         try {
-            const data = await api('/api/auth/login', {
+            const data = await api('/api/v1/auth/sessions', {
                 method: 'POST',
                 body: JSON.stringify({ username: username, password: password }),
             });
@@ -173,7 +173,7 @@
             return;
         }
         try {
-            staff = await api('/api/auth/me');
+            staff = await api('/api/v1/auth/sessions/current');
             showDashboard();
         } catch (e) {
             showLogin(e.message);
@@ -185,7 +185,7 @@
             return;
         }
         try {
-            const check = await api('/api/admin/devices/sync-check');
+            const check = await api('/api/v1/admin/devices/sync-status');
             if (check && check.needsSync) {
                 await syncDevices(true, check);
                 return;
@@ -202,7 +202,7 @@
 
     async function loadDevices() {
         try {
-            const devices = await api('/api/admin/devices');
+            const devices = await api('/api/v1/admin/devices');
             renderRows(devices || []);
         } catch (e) {
             el.deviceRows.innerHTML = '';
@@ -224,7 +224,7 @@
             el.syncStatus.textContent = auto ? '正在自动同步…' : '正在同步设备…';
         }
         try {
-            const data = await api('/api/devices/sync', { method: 'POST' });
+            const data = await api('/api/v1/device-sync-jobs', { method: 'POST' });
             if (data && data.skipped) {
                 el.syncStatus.textContent = '已有同步任务正在运行，请稍后再试';
             } else if (data) {
@@ -243,7 +243,7 @@
 
     function openHomeAssistant() {
         const win = window.open('about:blank', '_blank');
-        api('/api/admin/devices/ha-url').then(function (url) {
+        api('/api/v1/admin/home-assistant-url').then(function (url) {
             if (win && !win.closed) {
                 win.location.href = url;
             } else {
@@ -374,7 +374,7 @@
         el.bindConfirm.disabled = true;
         el.bindStatus.textContent = '正在保存…';
         try {
-            await api('/api/admin/devices/' + currentBindDevice.id, {
+            await api('/api/v1/admin/devices/' + currentBindDevice.id, {
                 method: 'PATCH',
                 body: JSON.stringify({
                     roomId: el.bindRoomSelect.value ? Number(el.bindRoomSelect.value) : null

@@ -44,7 +44,7 @@ class GlobalExceptionHandlerTest {
     @Test
     void shouldHandleBusinessException() throws Exception {
         mockMvc.perform(get("/stub/business"))
-                .andExpect(status().isOk())
+                .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(ResultCode.NOT_FOUND.getCode()))
                 .andExpect(jsonPath("$.message").value("设备不存在"));
     }
@@ -54,7 +54,7 @@ class GlobalExceptionHandlerTest {
         mockMvc.perform(post("/stub/validate")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"\"}"))
-                .andExpect(status().isOk())
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(ResultCode.PARAM_ERROR.getCode()))
                 .andExpect(jsonPath("$.message", containsString("name")));
     }
@@ -64,7 +64,7 @@ class GlobalExceptionHandlerTest {
         mockMvc.perform(post("/stub/validate")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("not-json"))
-                .andExpect(status().isOk())
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(ResultCode.PARAM_ERROR.getCode()))
                 .andExpect(jsonPath("$.message").value("请求体缺失或格式错误"));
     }

@@ -7,7 +7,7 @@ import com.smarthome.ai.dto.resp.LlmConfigView;
 import com.smarthome.ai.service.LlmModelCatalog;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -19,7 +19,7 @@ import java.util.List;
  * 运行时大模型切换接口（本地管理用途）
  */
 @RestController
-@RequestMapping("/api/llm")
+@RequestMapping("/api/v1")
 public class LlmConfigController {
 
     private final LlmConfigService configService;
@@ -31,17 +31,17 @@ public class LlmConfigController {
         this.modelCatalog = modelCatalog;
     }
 
-    @GetMapping("/config")
+    @GetMapping("/llm-config")
     public Result<LlmConfigView> getConfig() {
         return Result.success(configService.describe());
     }
 
-    @PostMapping("/config")
+    @PutMapping("/llm-config")
     public Result<LlmConfigView> switchConfig(@Valid @RequestBody LlmSwitchRequest request) {
         return Result.success(configService.switchTo(request.provider(), request.model()));
     }
 
-    @GetMapping("/models")
+    @GetMapping("/llm-models")
     public Result<List<String>> listModels(@RequestParam("provider") String provider) {
         return Result.success(modelCatalog.list(provider));
     }

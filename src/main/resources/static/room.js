@@ -115,7 +115,7 @@
         }
         loadingMessages = true;
         try {
-            const res = await fetch('/api/room/chat/messages', {
+            const res = await fetch('/api/v1/room-devices/current/messages', {
                 headers: { 'X-Room-Token': token }
             });
             if (res.status === 401) {
@@ -163,8 +163,13 @@
         scrollBottom();
 
         try {
-            const res = await fetch('/api/room/chat/stream?message=' + encodeURIComponent(value), {
-                headers: { 'X-Room-Token': token }
+            const res = await fetch('/api/v1/room-devices/current/messages', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Room-Token': token
+                },
+                body: JSON.stringify({ message: value })
             });
             if (res.status === 401) {
                 leaveToPair();
@@ -217,7 +222,7 @@
 
     async function refresh() {
         try {
-            const res = await fetch('/api/room/status', {
+            const res = await fetch('/api/v1/room-devices/current', {
                 headers: { 'X-Room-Token': token }
             });
             if (res.status === 401) {

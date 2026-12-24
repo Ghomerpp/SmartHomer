@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/staff")
+@RequestMapping("/api/v1/staff-members")
 public class StaffController {
 
     private final StaffAuthService staffAuthService;

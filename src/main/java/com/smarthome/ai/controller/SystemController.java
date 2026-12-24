@@ -9,11 +9,11 @@ import org.springframework.web.bind.annotation.RestController;
  * 骨架自检接口，用于验证统一返回格式与链路
  */
 @RestController
-@RequestMapping("/api/system")
+@RequestMapping("/api/v1/system")
 public class SystemController {
 
-    @GetMapping("/ping")
-    public Result<String> ping() {
+    @GetMapping("/status")
+    public Result<String> status() {
         return Result.success("pong");
     }
 }

@@ -1,14 +1,20 @@
 package com.smarthome.ai.controller;
 
+import com.smarthome.ai.common.exception.BusinessException;
 import com.smarthome.ai.common.result.Result;
+import com.smarthome.ai.common.result.ResultCode;
 import com.smarthome.ai.common.security.StaffContext;
+import com.smarthome.ai.dto.req.BindSessionRequest;
 import com.smarthome.ai.dto.req.CheckInRequest;
+import com.smarthome.ai.dto.req.UpdateStayRequest;
 import com.smarthome.ai.dto.resp.GuestLookupView;
 import com.smarthome.ai.dto.resp.GuestStayView;
 import com.smarthome.ai.dto.resp.RoomView;
 import com.smarthome.ai.service.GuestService;
 import jakarta.validation.Valid;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -17,9 +23,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Locale;
 
 @RestController
-@RequestMapping("/api/guests")
+@RequestMapping("/api/v1")
 public class GuestController {
 
     private final GuestService guestService;
@@ -28,19 +35,16 @@ public class GuestController {
         this.guestService = guestService;
     }
 
-    @GetMapping("/lookup")
+    @GetMapping("/guests")
     public Result<GuestLookupView> lookup(@RequestParam("hotelId") Long hotelId,
                                           @RequestParam(value = "memberNo", required = false) String memberNo,
-                                          @RequestParam(value = "idCard", required = false) String idCard) {
+                                          @RequestParam(value = "idCard", required = false) String idCard,
+                                          @RequestParam(value = "phone", required = false) String phone) {
         StaffContext.requireHotelAccess(hotelId);
+        if (StringUtils.hasText(phone)) {
+            return Result.success(guestService.lookupByPhone(hotelId, phone));
+        }
         return Result.success(guestService.lookup(hotelId, memberNo, idCard));
-    }
-
-    @GetMapping("/lookup-by-phone")
-    public Result<GuestLookupView> lookupByPhone(@RequestParam("hotelId") Long hotelId,
-                                                 @RequestParam("phone") String phone) {
-        StaffContext.requireHotelAccess(hotelId);
-        return Result.success(guestService.lookupByPhone(hotelId, phone));
     }
 
     @GetMapping("/rooms")
@@ -48,22 +52,26 @@ public class GuestController {
         return Result.success(guestService.listRooms(hotelId));
     }
 
-    @PostMapping("/check-in")
+    @PostMapping("/stays")
     public Result<GuestStayView> checkIn(@Valid @RequestBody CheckInRequest request) {
         StaffContext.requireHotelAccess(request.hotelId());
         return Result.success(guestService.checkIn(request));
     }
 
-    @PostMapping("/stays/{stayId}/checkout")
-    public Result<GuestStayView> checkout(@PathVariable("stayId") Long stayId,
-                                          @RequestParam(value = "operatorId", required = false) Long operatorId) {
-        return Result.success(guestService.checkout(stayId, operatorId));
+    @PatchMapping("/stays/{stayId}")
+    public Result<GuestStayView> updateStay(@PathVariable("stayId") Long stayId,
+                                            @Valid @RequestBody UpdateStayRequest request) {
+        String status = request.status().trim().toUpperCase(Locale.ROOT);
+        if (!"CHECKED_OUT".equals(status)) {
+            throw new BusinessException(ResultCode.PARAM_ERROR, "住宿状态仅支持更新为 CHECKED_OUT");
+        }
+        return Result.success(guestService.checkout(stayId, request.operatorId()));
     }
 
-    @PostMapping("/stays/{stayId}/sessions/{sessionId}/bind")
+    @PostMapping("/stays/{stayId}/session-bindings")
     public Result<Void> bindSession(@PathVariable("stayId") Long stayId,
-                                    @PathVariable("sessionId") String sessionId) {
-        guestService.bindSession(stayId, sessionId);
+                                    @Valid @RequestBody BindSessionRequest request) {
+        guestService.bindSession(stayId, request.sessionId());
         return Result.success();
     }
 }

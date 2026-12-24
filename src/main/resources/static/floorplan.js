@@ -144,7 +144,7 @@
             return;
         }
         try {
-            staff = await api('/api/auth/me');
+            staff = await api('/api/v1/auth/sessions/current');
             localStorage.setItem(STAFF_KEY, JSON.stringify(staff));
             hotelId = staff.hotelId || 1;
             if (CLEANER_MODE) {
@@ -166,7 +166,7 @@
 
     async function loadRooms() {
         try {
-            rooms = await api('/api/guests/rooms?hotelId=' + encodeURIComponent(hotelId));
+            rooms = await api('/api/v1/rooms?hotelId=' + encodeURIComponent(hotelId));
             if (!Array.isArray(rooms)) {
                 rooms = [];
             }
@@ -1015,8 +1015,9 @@
         button.disabled = true;
         button.textContent = '正在退房…';
         try {
-            const data = await api('/api/guests/stays/' + encodeURIComponent(room.activeStayId) + '/checkout', {
-                method: 'POST'
+            const data = await api('/api/v1/stays/' + encodeURIComponent(room.activeStayId), {
+                method: 'PATCH',
+                body: JSON.stringify({ status: 'CHECKED_OUT' })
             });
             const extra = (data && data.extractionScheduled ? '，偏好抽取已启动' : '') + '，已生成退房打扫任务';
             showToast(room.roomNo + ' 房已退房' + extra);
@@ -1084,7 +1085,7 @@
             return;
         }
         try {
-            const data = await api('/api/cleaning/requests');
+            const data = await api('/api/v1/cleaning-requests');
             cleaningRequests = Array.isArray(data) ? data : [];
             renderCleaningList();
             if (detailMode === 'empty') {
@@ -1222,7 +1223,10 @@
         button.disabled = true;
         button.textContent = '处理中…';
         try {
-            await api('/api/cleaning/requests/' + id + '/complete', { method: 'POST' });
+            await api('/api/v1/cleaning-requests/' + id, {
+                method: 'PATCH',
+                body: JSON.stringify({ status: 'DONE' })
+            });
             await loadRooms();
         } catch (e) {
             button.disabled = false;
@@ -1287,8 +1291,8 @@
     el.logoutBtn.addEventListener('click', function () {
         const token = localStorage.getItem(TOKEN_KEY);
         if (token) {
-            fetch('/api/auth/logout', {
-                method: 'POST',
+            fetch('/api/v1/auth/sessions/current', {
+                method: 'DELETE',
                 headers: { 'Authorization': 'Bearer ' + token },
                 keepalive: true
             }).catch(function () {});
