@@ -162,6 +162,19 @@ weather:
   read-timeout: ${WEATHER_READ_TIMEOUT:15s}
   cache-hours: ${WEATHER_CACHE_HOURS:6}
 
+menu:
+  image-dir: ${MENU_IMAGE_DIR:data/uploads/menu}
+  max-image-size-mb: ${MENU_MAX_IMAGE_SIZE_MB:5}
+  image-style: ${MENU_IMAGE_STYLE:hotel fine dining food photography}
+  image-concurrency: ${MENU_IMAGE_CONCURRENCY:2}
+
+dify:
+  base-url: ${DIFY_BASE_URL:http://localhost/v1}
+  api-key: ${DIFY_API_KEY:}
+  workflow-user: ${DIFY_WORKFLOW_USER:smart-homer-menu}
+  connect-timeout: ${DIFY_CONNECT_TIMEOUT:5s}
+  read-timeout: ${DIFY_READ_TIMEOUT:120s}
+
 logging:
   level:
     root: info

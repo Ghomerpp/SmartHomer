@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电子菜单</title>
+    <link rel="stylesheet" href="menu.css?v=1">
+</head>
+<body>
+<div class="menu-page">
+    <header class="menu-hero">
+        <div class="menu-hero-badge">电子菜单</div>
+        <h1 class="menu-hero-title" id="menuTitle">加载中…</h1>
+        <p class="menu-hero-desc" id="menuDesc"></p>
+        <div class="menu-hero-actions">
+            <div class="menu-switch" id="menuSwitch" hidden></div>
+            <div class="menu-search">
+                <input id="menuSearch" type="search" placeholder="搜索菜品名称或标签">
+            </div>
+        </div>
+    </header>
+
+    <nav class="menu-category-nav" id="categoryNav"></nav>
+
+    <main class="menu-body" id="menuBody">
+        <div class="menu-state" id="menuState">正在加载菜单…</div>
+    </main>
+</div>
+<script src="menu.js?v=3"></script>
+</body>
+</html>

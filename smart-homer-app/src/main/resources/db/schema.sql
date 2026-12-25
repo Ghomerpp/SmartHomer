@@ -581,6 +581,77 @@ CREATE TABLE IF NOT EXISTS audit_log (
     KEY idx_audit_actor (actor_id, created_at)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '审计日志';
 
+CREATE TABLE IF NOT EXISTS menu (
+    id          BIGINT       NOT NULL AUTO_INCREMENT,
+    hotel_id    BIGINT       NOT NULL,
+    name        VARCHAR(128) NOT NULL COMMENT '菜单名称',
+    description VARCHAR(512) NULL COMMENT '菜单说明',
+    weekday     TINYINT      NULL COMMENT '1-7 周一至周日',
+    menu_type   VARCHAR(32)  NOT NULL DEFAULT 'GENERAL' COMMENT 'BUFFET/CHINESE/ROOM_SERVICE/GENERAL',
+    status      TINYINT      NOT NULL DEFAULT 1 COMMENT '1-上架 0-下架',
+    sort_order  INT          NOT NULL DEFAULT 0,
+    created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (id),
+    KEY idx_menu_hotel (hotel_id, status, sort_order),
+    KEY idx_menu_hotel_weekday (hotel_id, weekday, status),
+    CONSTRAINT fk_menu_hotel FOREIGN KEY (hotel_id) REFERENCES hotel (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '电子菜单';
+
+CREATE TABLE IF NOT EXISTS menu_category (
+    id         BIGINT      NOT NULL AUTO_INCREMENT,
+    menu_id    BIGINT      NOT NULL,
+    name       VARCHAR(64) NOT NULL COMMENT '分类名称',
+    status     TINYINT     NOT NULL DEFAULT 1 COMMENT '1-启用 0-停用',
+    sort_order INT         NOT NULL DEFAULT 0,
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (id),
+    KEY idx_menu_category_menu (menu_id, status, sort_order),
+    CONSTRAINT fk_menu_category_menu FOREIGN KEY (menu_id) REFERENCES menu (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '电子菜单分类';
+
+CREATE TABLE IF NOT EXISTS menu_item (
+    id           BIGINT        NOT NULL AUTO_INCREMENT,
+    menu_id      BIGINT        NOT NULL,
+    category_id  BIGINT        NULL,
+    name         VARCHAR(128)  NOT NULL COMMENT '菜品名称',
+    description  VARCHAR(512)  NULL COMMENT '菜品描述',
+    price        DECIMAL(10,2) NOT NULL DEFAULT 0.00 COMMENT '价格',
+    unit         VARCHAR(16)   NOT NULL DEFAULT '份' COMMENT '单位',
+    image_url    VARCHAR(512)  NULL COMMENT '图片 URL',
+    tags         VARCHAR(255)  NULL COMMENT '标签，逗号分隔',
+    status       TINYINT       NOT NULL DEFAULT 1 COMMENT '1-在售 0-下架 2-售罄',
+    sort_order   INT           NOT NULL DEFAULT 0,
+    meal_periods VARCHAR(128)  NULL COMMENT '餐段，逗号分隔',
+    created_at   DATETIME(3)   NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at   DATETIME(3)   NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (id),
+    KEY idx_menu_item_menu (menu_id, category_id, status, sort_order),
+    CONSTRAINT fk_menu_item_menu FOREIGN KEY (menu_id) REFERENCES menu (id),
+    CONSTRAINT fk_menu_item_category FOREIGN KEY (category_id) REFERENCES menu_category (id) ON DELETE SET NULL
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '电子菜单菜品';
+
+CREATE TABLE IF NOT EXISTS menu_image_generation_job (
+    id            BIGINT        NOT NULL AUTO_INCREMENT,
+    hotel_id      BIGINT        NOT NULL,
+    menu_item_id  BIGINT        NOT NULL,
+    status        VARCHAR(16)   NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/RUNNING/DONE/FAILED',
+    provider      VARCHAR(16)   NOT NULL DEFAULT 'DIFY' COMMENT 'DIFY',
+    prompt        VARCHAR(2048) NULL COMMENT '生成图片的 Prompt',
+    image_url     VARCHAR(512)  NULL COMMENT '生成后的本地图片地址',
+    error_message VARCHAR(1024) NULL COMMENT '失败原因',
+    requested_by  BIGINT        NULL COMMENT '发起员工 ID',
+    started_at    DATETIME(3)   NULL,
+    finished_at   DATETIME(3)   NULL,
+    created_at    DATETIME(3)   NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at    DATETIME(3)   NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (id),
+    KEY idx_menu_image_job_item (menu_item_id, status, id),
+    KEY idx_menu_image_job_hotel (hotel_id, status),
+    CONSTRAINT fk_menu_image_job_item FOREIGN KEY (menu_item_id) REFERENCES menu_item (id) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '菜品 AI 图片生成任务';
+
 -- 本地开发用默认酒店和房间
 INSERT INTO hotel (id, code, name, status) VALUES (1, 'LOCAL', '本地酒店', 1) AS new
 ON DUPLICATE KEY UPDATE name = new.name;

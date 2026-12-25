@@ -39,6 +39,7 @@
         <module>smart-homer-knowledge</module>
         <module>smart-homer-preference</module>
         <module>smart-homer-weather</module>
+        <module>smart-homer-menu</module>
         <module>smart-homer-chat</module>
         <module>smart-homer-app</module>
     </modules>
@@ -106,6 +107,11 @@
             <dependency>
                 <groupId>com.smarthome</groupId>
                 <artifactId>smart-homer-chat</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.smarthome</groupId>
+                <artifactId>smart-homer-menu</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

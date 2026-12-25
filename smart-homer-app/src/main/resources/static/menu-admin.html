@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>酒店智能管家 · 电子菜单</title>
+    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="admin.css?v=3">
+    <link rel="stylesheet" href="menu-admin.css?v=6">
+</head>
+<body class="admin-body">
+
+<div class="login-wrap" id="loginView">
+    <section class="login-card">
+        <div class="login-logo">智</div>
+        <h1 class="login-title">酒店智能管家</h1>
+        <p class="login-sub">员工登录</p>
+
+        <label class="login-label">用户名</label>
+        <input class="text-input login-input" id="username" type="text" autocomplete="username">
+
+        <label class="login-label">密码</label>
+        <input class="text-input login-input" id="password" type="password" autocomplete="current-password">
+
+        <button class="primary-btn login-btn" id="loginBtn" type="button">登录</button>
+        <div class="form-error" id="loginError"></div>
+    </section>
+</div>
+
+<div class="admin-page" id="dashboard" hidden>
+    <header class="admin-header">
+        <div class="admin-brand">
+            <span class="brand-logo">智</span>
+            <span>酒店智能管家 · 管理后台</span>
+        </div>
+        <nav class="admin-nav">
+            <a href="admin.html">偏好复核</a>
+            <a href="room-devices.html">房间设备</a>
+            <a href="smart-devices.html">智能设备</a>
+            <a href="menu-admin.html" class="active">电子菜单</a>
+        </nav>
+        <div class="admin-user">
+            <span id="staffName"></span>
+            <button class="ghost-btn" id="logoutBtn" type="button">退出</button>
+        </div>
+    </header>
+
+    <main class="admin-main">
+        <section class="admin-card menu-card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">电子菜单</h2>
+                    <p class="card-sub">按菜单 → 分类 → 菜品维护电子菜单，顾客端可直接浏览。</p>
+                </div>
+                <div class="menu-head-actions">
+                    <select class="text-input menu-select" id="menuSelect"></select>
+                    <button class="primary-btn" id="newMenuBtn" type="button">新建菜单</button>
+                    <button class="ghost-btn" id="editMenuBtn" type="button">编辑</button>
+                    <button class="ghost-btn danger" id="deleteMenuBtn" type="button">删除</button>
+                </div>
+            </div>
+            <div class="menu-hint" id="menuHint"></div>
+        </section>
+
+        <section class="admin-card menu-card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">分类与菜品</h2>
+                    <p class="card-sub" id="workspaceSub">请选择或新建一个菜单。</p>
+                </div>
+                <div class="menu-head-actions">
+                    <button class="ghost-btn" id="aiBatchImageBtn" type="button">AI 批量补图</button>
+                    <button class="primary-btn" id="newItemBtn" type="button">+ 添加菜品</button>
+                </div>
+            </div>
+
+            <div class="menu-category-tabs" id="categoryTabs"></div>
+
+            <div class="menu-toolbar">
+                <input class="text-input" id="itemKeyword" type="text" placeholder="搜索菜品名称 / 标签">
+                <select class="text-input" id="itemStatusFilter">
+                    <option value="">全部状态</option>
+                    <option value="1">在售</option>
+                    <option value="0">已下架</option>
+                    <option value="2">已售罄</option>
+                </select>
+                <button class="ghost-btn" id="searchItemsBtn" type="button">搜索</button>
+                <button class="ghost-btn" id="refreshBtn" type="button">刷新</button>
+            </div>
+
+            <div class="menu-table-wrap">
+                <table class="menu-table">
+                    <thead>
+                    <tr>
+                        <th>图片</th>
+                        <th>菜品</th>
+                        <th>分类</th>
+                        <th>价格</th>
+                        <th>状态</th>
+                        <th>排序</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="itemRows"></tbody>
+                </table>
+            </div>
+            <div class="menu-empty" id="itemEmpty" hidden></div>
+        </section>
+    </main>
+</div>
+
+<!-- 菜单弹窗 -->
+<div class="modal-mask" id="menuModal" hidden>
+    <section class="menu-modal-panel">
+        <div class="menu-modal-head">
+            <h3 id="menuModalTitle">新建菜单</h3>
+            <button class="icon-btn" type="button" data-close="menuModal">×</button>
+        </div>
+        <div class="menu-form">
+            <label class="form-hint">菜单名称</label>
+            <input class="text-input" id="menuName" type="text" maxlength="128" placeholder="例如：全日自助餐厅">
+            <div class="form-row">
+                <div>
+                    <label class="form-hint">对应星期</label>
+                    <select class="text-input" id="menuWeekday">
+                        <option value="">不指定</option>
+                        <option value="1">周一</option>
+                        <option value="2">周二</option>
+                        <option value="3">周三</option>
+                        <option value="4">周四</option>
+                        <option value="5">周五</option>
+                        <option value="6">周六</option>
+                        <option value="7">周日</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-hint">菜单类型</label>
+                    <select class="text-input" id="menuType">
+                        <option value="GENERAL">通用</option>
+                        <option value="BUFFET">自助餐</option>
+                        <option value="CHINESE">中餐</option>
+                        <option value="ROOM_SERVICE">客房送餐</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-hint">状态</label>
+                    <select class="text-input" id="menuStatus">
+                        <option value="1">上架</option>
+                        <option value="0">下架</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-hint">排序</label>
+                    <input class="text-input" id="menuSort" type="number" value="0">
+                </div>
+            </div>
+            <label class="form-hint">菜单说明</label>
+            <textarea class="text-input menu-textarea" id="menuDescription" maxlength="512"
+                      placeholder="可选，显示在菜单顶部"></textarea>
+            <div class="menu-modal-actions">
+                <button class="primary-btn" id="menuSaveBtn" type="button">保存</button>
+                <button class="ghost-btn" type="button" data-close="menuModal">取消</button>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- 菜品弹窗 -->
+<div class="modal-mask" id="itemModal" hidden>
+    <section class="menu-modal-panel">
+        <div class="menu-modal-head">
+            <h3 id="itemModalTitle">添加菜品</h3>
+            <button class="icon-btn" type="button" data-close="itemModal">×</button>
+        </div>
+        <div class="menu-form">
+            <div class="form-row">
+                <div class="menu-category-field">
+                    <label class="form-hint">所属分类</label>
+                    <select class="text-input" id="itemCategory"></select>
+                    <input class="text-input" id="itemCategoryName" type="text" maxlength="64"
+                           placeholder="输入新分类名称，例如：热菜" hidden>
+                </div>
+                <div>
+                    <label class="form-hint">菜品名称</label>
+                    <input class="text-input" id="itemName" type="text" maxlength="128"
+                           placeholder="例如：宫保鸡丁">
+                </div>
+            </div>
+            <div class="form-row">
+                <div>
+                    <label class="form-hint">价格</label>
+                    <input class="text-input" id="itemPrice" type="number" min="0" step="0.01" value="0">
+                </div>
+                <div>
+                    <label class="form-hint">单位</label>
+                    <input class="text-input" id="itemUnit" type="text" maxlength="16" value="份">
+                </div>
+                <div>
+                    <label class="form-hint">状态</label>
+                    <select class="text-input" id="itemStatus">
+                        <option value="1">在售</option>
+                        <option value="0">下架</option>
+                        <option value="2">售罄</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-hint">排序</label>
+                    <input class="text-input" id="itemSort" type="number" min="1" placeholder="默认">
+                </div>
+            </div>
+            <div class="form-row">
+                <div>
+                    <label class="form-hint">标签</label>
+                    <input class="text-input" id="itemTags" type="text" maxlength="32"
+                           placeholder="例如：招牌">
+                </div>
+                <div>
+                    <label class="form-hint">餐段</label>
+                    <input class="text-input" id="itemMealPeriods" type="text" maxlength="32"
+                           placeholder="例如：早餐">
+                </div>
+            </div>
+            <label class="form-hint">菜品图片</label>
+            <div class="menu-image-picker">
+                <div class="menu-image-preview" id="itemImagePreview">
+                    <span>暂无图片</span>
+                </div>
+                <div class="menu-image-actions">
+                    <input type="file" id="itemImageFile" accept=".jpg,.jpeg,.png,.webp" hidden>
+                    <label class="primary-btn menu-upload-btn" for="itemImageFile">上传图片</label>
+                    <button class="ghost-btn" id="clearItemImageBtn" type="button">清除图片</button>
+                    <div class="form-hint" id="itemImageStatus">支持 jpg / png / webp，最大 5MB</div>
+                </div>
+            </div>
+            <div class="menu-modal-actions">
+                <button class="primary-btn" id="itemSaveBtn" type="button">保存</button>
+                <button class="ghost-btn" type="button" data-close="itemModal">取消</button>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script src="menu-admin.js?v=11"></script>
+</body>
+</html>
