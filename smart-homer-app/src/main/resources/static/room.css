@@ -1,58 +1,207 @@
 .room-body {
     min-height: 100vh;
     margin: 0;
-    background: radial-gradient(circle at 18% 0%, #eef2ff 0, #f7f9fc 46%, #edf7f1 100%);
+    background: #f7f9fc;
 }
 
-.room-shell {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-    padding: 30px 38px 22px;
-    box-sizing: border-box;
+.room-app {
+    height: 100vh;
+    overflow: hidden;
 }
 
-.room-head {
+/* ---------------- 侧边栏 ---------------- */
+.room-sidebar {
+    width: 252px;
+    gap: 14px;
+    background: linear-gradient(180deg, #f3f5fb 0%, #eef3f8 100%);
+    border-right: 1px solid rgba(16, 24, 40, .05);
+}
+
+.room-brand-logo {
+    background: linear-gradient(135deg, #4d6bfe, #7b8cff);
+}
+
+.room-side-card {
+    padding: 15px 16px;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 4px 16px rgba(16, 24, 40, .05), 0 0 0 1px rgba(16, 24, 40, .04);
+}
+
+.room-side-label {
+    font-size: 11px;
+    color: var(--text-3);
+    letter-spacing: .04em;
+    margin-bottom: 6px;
+}
+
+.room-side-no {
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -.02em;
+    color: var(--text);
+}
+
+.room-side-meta {
+    margin-top: 4px;
+    min-height: 16px;
+    font-size: 11.5px;
+    color: var(--text-3);
+}
+
+.room-side-row {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    font-size: 12px;
+    color: var(--text-3);
 }
-.room-title-wrap { display: flex; align-items: baseline; gap: 12px; }
-.room-no { font-size: 30px; font-weight: 700; letter-spacing: .02em; }
-.room-device { font-size: 12px; color: var(--text-3); }
-.room-clock {
-    font-size: 15px;
+.room-side-row strong {
+    font-size: 14px;
     color: var(--text-2);
     font-variant-numeric: tabular-nums;
 }
 
+.room-side-greeting {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.4;
+}
+.room-side-sub {
+    margin-top: 4px;
+    font-size: 11.5px;
+    color: var(--text-3);
+    line-height: 1.5;
+}
+
 .room-offline {
-    padding: 9px 14px;
-    border-radius: 14px;
+    padding: 9px 12px;
+    border-radius: 12px;
     background: #fff4e5;
     color: #b4690e;
-    font-size: 12.5px;
-    text-align: center;
+    font-size: 12px;
+    line-height: 1.5;
+}
+.room-offline[hidden] { display: none; }
+
+.room-side-tip {
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .58);
+    border: 1px solid rgba(255, 255, 255, .8);
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--text-3);
 }
 
-.room-main {
-    flex: 1;
+.room-user-chip {
+    margin-top: auto;
+}
+
+/* ---------------- 主聊天区 ---------------- */
+.room-chat {
+    min-width: 0;
+    background: #fff;
+}
+
+.room-chat-header {
+    border-bottom: 1px solid rgba(16, 24, 40, .04);
+}
+
+.room-conn-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: var(--r-pill);
+    background: var(--sidebar-bg);
+    font-size: 12px;
+    color: var(--text-2);
+    white-space: nowrap;
+}
+.room-conn-badge i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #1f8a4c;
+    flex-shrink: 0;
+}
+.room-conn-badge.is-offline {
+    background: #fff4e5;
+    color: #b4690e;
+}
+.room-conn-badge.is-offline i {
+    background: #e0a800;
+    animation: pulse 1s infinite ease-in-out;
+}
+
+.room-messages {
+    padding: 10px 28px 26px;
+    min-height: 0;
+}
+
+.room-active {
+    width: 100%;
+}
+
+.room-welcome {
+    margin-top: 7vh;
+}
+
+.room-welcome-logo {
+    background: linear-gradient(135deg, #4d6bfe, #7b8cff);
+}
+
+.room-suggestions {
+    max-width: 640px;
+    margin: 0 auto;
+}
+
+.room-message-list {
+    padding-bottom: 8px;
+}
+
+.room-message-list .msg {
+    max-width: none;
+}
+
+.room-message-list .msg-content.markdown {
+    padding: 2px 0;
+}
+
+.room-message-list .msg-content img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: min(100%, 280px);
+    max-height: 280px;
+    object-fit: contain;
+    margin: 10px 0;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: #fff;
+}
+
+/* 待机 / 未入住 */
+.room-standby {
+    min-height: 62vh;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 10px 0 20px;
+    text-align: center;
 }
-
-/* 待机 */
-.room-standby { text-align: center; }
 .standby-icon {
     width: 78px;
     height: 78px;
-    margin: 0 auto 22px;
+    margin-bottom: 22px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, .9);
+    background: #fff;
     box-shadow: 0 12px 30px rgba(16, 24, 40, .08), 0 0 0 1px var(--border);
     display: flex;
     align-items: center;
@@ -60,156 +209,82 @@
     color: #a1a6b0;
 }
 .standby-icon svg { width: 32px; height: 32px; }
-.room-standby h1 { margin: 0 0 10px; font-size: 27px; font-weight: 600; }
+.room-standby h1 { margin: 0 0 10px; font-size: 26px; font-weight: 600; }
 .room-standby p { margin: 0; font-size: 14px; color: var(--text-3); }
 
-/* 入住中 */
-.room-active { width: min(900px, 100%); text-align: center; }
-.room-greeting { margin: 0 0 6px; font-size: 34px; font-weight: 600; }
-.room-welcome-sub { margin: 0 0 22px; font-size: 14px; color: var(--text-3); }
-
-.room-chat-card {
-    padding: 22px 22px 18px;
-    border-radius: 28px;
-    background: rgba(255, 255, 255, .82);
-    box-shadow: 0 22px 60px rgba(16, 24, 40, .08), 0 0 0 1px var(--border);
-    backdrop-filter: blur(8px);
-}
-
-.room-messages {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    height: min(48vh, 400px);
-    min-height: 200px;
-    padding: 4px 4px 2px;
-    overflow-y: auto;
-    text-align: left;
-    scroll-behavior: smooth;
-}
-
-.room-msg { display: flex; }
-.room-msg.user { justify-content: flex-end; }
-
-.room-bubble {
-    max-width: 78%;
-    padding: 11px 16px;
-    border-radius: 18px;
-    font-size: 14px;
-    line-height: 1.65;
-    white-space: pre-wrap;
-    word-break: break-word;
-}
-.room-msg.assistant .room-bubble {
-    background: #fff;
-    color: var(--text);
-    border-bottom-left-radius: 6px;
-    box-shadow: 0 2px 10px rgba(16, 24, 40, .05), 0 0 0 1px var(--border);
-}
-.room-msg.user .room-bubble {
-    background: linear-gradient(135deg, #6a8bff, #4d6bfe);
-    color: #fff;
-    border-bottom-right-radius: 6px;
-    box-shadow: 0 6px 16px rgba(77, 107, 254, .22);
-}
-
-.room-bubble.is-typing {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    padding: 15px 18px;
-}
-.room-bubble.is-typing span {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #b9bec9;
-    animation: room-blink 1.2s infinite ease-in-out both;
-}
-.room-bubble.is-typing span:nth-child(2) { animation-delay: .16s; }
-.room-bubble.is-typing span:nth-child(3) { animation-delay: .32s; }
-
+/* 输入区 */
 .room-composer {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 14px;
-    padding: 5px 5px 5px 18px;
-    border-radius: var(--r-pill);
-    background: #f3f5f9;
-    box-shadow: inset 0 0 0 1px var(--border);
+    padding: 8px 28px 18px;
 }
-.room-composer:focus-within {
-    box-shadow: inset 0 0 0 1.5px var(--accent);
+
+.room-composer-box {
+    margin: 0;
+    max-width: none;
 }
-.room-input {
+
+#roomInput {
     flex: 1;
-    min-width: 0;
     border: none;
     outline: none;
+    resize: none;
     background: transparent;
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.65;
     color: var(--text);
-    font-family: inherit;
-    font-size: 14px;
-    padding: 9px 0;
+    padding: 8px 0;
+    max-height: 180px;
+    overflow-y: auto;
 }
-.room-input::placeholder { color: var(--text-3); }
-.room-send {
+#roomInput::placeholder { color: var(--text-3); }
+#roomInput:disabled { opacity: .55; cursor: not-allowed; }
+
+.room-composer-box .send {
     flex-shrink: 0;
-    padding: 9px 20px;
-    border: none;
-    border-radius: var(--r-pill);
-    background: var(--accent);
-    color: #fff;
-    font-family: inherit;
-    font-size: 13px;
-    cursor: pointer;
-    transition: background .15s ease, opacity .15s ease;
-}
-.room-send:hover:not(:disabled) { background: var(--accent-hover); }
-.room-send:disabled,
-.room-input:disabled { opacity: .55; cursor: not-allowed; }
-
-.room-quick {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    margin-top: 14px;
-}
-.room-quick button {
-    padding: 8px 18px;
-    border: 1px solid var(--border);
-    border-radius: var(--r-pill);
-    background: #fff;
-    color: var(--text-2);
-    font-family: inherit;
-    font-size: 12.5px;
-    cursor: pointer;
-    transition: background .15s ease, color .15s ease, border-color .15s ease;
-}
-.room-quick button:hover {
-    background: var(--accent-soft);
-    border-color: #d9e0ff;
-    color: var(--accent);
 }
 
-@keyframes room-blink {
-    0%, 80%, 100% { opacity: .3; transform: translateY(0); }
-    40% { opacity: 1; transform: translateY(-2px); }
-}
-
-.room-foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 11.5px;
-    color: var(--text-3);
-}
-
-@media (max-width: 640px) {
-    .room-shell { padding: 20px 18px 16px; }
-    .room-no { font-size: 24px; }
-    .room-greeting { font-size: 26px; }
-    .room-chat-card { padding: 26px 20px 22px; }
+@media (max-width: 900px) {
+    .room-app {
+        flex-direction: column;
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
+    }
+    .room-body .sidebar {
+        display: flex;
+        width: 100%;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: stretch;
+        padding: 14px;
+        gap: 10px;
+        border-right: none;
+        border-bottom: 1px solid rgba(16, 24, 40, .05);
+    }
+    .room-sidebar .brand {
+        width: 100%;
+    }
+    .room-side-card {
+        flex: 1 1 180px;
+        padding: 12px 14px;
+    }
+    .room-side-no { font-size: 24px; }
+    .room-side-tip { display: none; }
+    .room-user-chip { margin-top: 0; }
+    .room-chat {
+        min-height: 70vh;
+    }
+    .room-messages {
+        min-height: 56vh;
+        padding: 8px 18px 20px;
+    }
+    .room-composer {
+        padding: 8px 18px 16px;
+    }
+    .room-welcome {
+        margin-top: 4vh;
+    }
+    .room-suggestions {
+        grid-template-columns: 1fr;
+    }
 }

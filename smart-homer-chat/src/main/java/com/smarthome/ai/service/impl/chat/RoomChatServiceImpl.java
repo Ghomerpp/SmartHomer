@@ -67,7 +67,7 @@ public class RoomChatServiceImpl implements RoomChatService {
         String preferenceContext = buildPreferenceContext(context, device);
         log.info("房间对话: roomNo={}, stayId={}, guestId={}",
                 device.roomNo(), context.stay().getId(), context.stay().getGuestId());
-        DeviceScopeContext.set(device.roomId());
+        DeviceScopeContext.set(device.roomId(), device.hotelId());
         try {
             chatService.chatStreamForStay(sessionId, context.stay().getId(),
                     message, preferenceContext, onDelta);

@@ -92,18 +92,8 @@ workflow:
     - data:
         isInIteration: false
         isInLoop: false
-        sourceType: start
-        targetType: llm
-      id: start-source-llm_prompt-target
-      source: start
-      sourceHandle: source
-      target: llm_prompt
-      targetHandle: target
-      type: custom
-      zIndex: 0
-    - data:
-        isInIteration: false
-        isInLoop: false
+        iteration_id: null
+        loop_id: null
         sourceType: llm
         targetType: code
       id: llm_prompt-source-parse_json-target
@@ -116,18 +106,46 @@ workflow:
     - data:
         isInIteration: false
         isInLoop: false
-        sourceType: code
-        targetType: http-request
-      id: parse_json-source-image_gen-target
-      source: parse_json
+        iteration_id: null
+        loop_id: null
+        sourceType: start
+        targetType: llm
+      id: start-source-llm_prompt-target
+      source: start
       sourceHandle: source
-      target: image_gen
+      target: llm_prompt
       targetHandle: target
       type: custom
       zIndex: 0
     - data:
         isInIteration: false
         isInLoop: false
+        sourceType: code
+        targetType: loop
+      id: parse_json-source-loop_retry-target
+      source: parse_json
+      sourceHandle: source
+      target: loop_retry
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: true
+        loop_id: loop_retry
+        sourceType: loop-start
+        targetType: http-request
+      id: loop_retrystart-source-image_gen-target
+      source: loop_retrystart
+      sourceHandle: source
+      target: image_gen
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: false
+        isInLoop: true
+        loop_id: loop_retry
         sourceType: http-request
         targetType: code
       id: image_gen-source-parse_image-target
@@ -136,14 +154,78 @@ workflow:
       target: parse_image
       targetHandle: target
       type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: false
+        isInLoop: true
+        loop_id: loop_retry
+        sourceType: code
+        targetType: if-else
+      id: parse_image-source-check_img-target
+      source: parse_image
+      sourceHandle: source
+      target: check_img
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: false
+        isInLoop: true
+        loop_id: loop_retry
+        sourceType: if-else
+        targetType: assigner
+      id: check_img-true-assigner_ok-target
+      source: check_img
+      sourceHandle: 'true'
+      target: assigner_ok
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: false
+        isInLoop: true
+        loop_id: loop_retry
+        sourceType: if-else
+        targetType: code
+      id: check_img-false-wait_retry-target
+      source: check_img
+      sourceHandle: 'false'
+      target: wait_retry
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: false
+        isInLoop: true
+        loop_id: loop_retry
+        sourceType: code
+        targetType: assigner
+      id: wait_retry-source-assigner_fail-target
+      source: wait_retry
+      sourceHandle: source
+      target: assigner_fail
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: loop
+        targetType: code
+      id: loop_retry-source-check_result-target
+      source: loop_retry
+      sourceHandle: source
+      target: check_result
+      targetHandle: target
+      type: custom
       zIndex: 0
     - data:
         isInIteration: false
         isInLoop: false
         sourceType: code
         targetType: end
-      id: parse_image-source-end-target
-      source: parse_image
+      id: check_result-source-end-target
+      source: check_result
       sourceHandle: source
       target: end
       targetHandle: target
@@ -192,29 +274,25 @@ workflow:
           required: false
           type: text-input
           variable: style
-      height: 120
+      height: 187
       id: start
       position:
         x: 30
-        y: 200
+        y: 199.05749434944792
       positionAbsolute:
         x: 30
-        y: 200
+        y: 199.05749434944792
       selected: false
       sourcePosition: right
       targetPosition: left
       type: custom
-      width: 244
+      width: 242
+      zIndex: 0
     - data:
         context:
           enabled: false
           variable_selector: []
         desc: DeepSeek 生成英文图片提示词 JSON
-        memory:
-          enabled: false
-          window:
-            enabled: false
-            size: 50
         model:
           completion_params:
             temperature: 0.3
@@ -267,7 +345,7 @@ workflow:
           configs:
             variable_selector: []
           enabled: false
-      height: 160
+      height: 116
       id: llm_prompt
       position:
         x: 340
@@ -279,7 +357,8 @@ workflow:
       sourcePosition: right
       targetPosition: left
       type: custom
-      width: 244
+      width: 242
+      zIndex: 0
     - data:
         code: "import json\n\ndef main(llm_output: str) -> dict:\n    text = (llm_output\
           \ or \"\").strip()\n    if text.startswith(\"```\"):\n        text = text.strip(\"\
@@ -308,7 +387,7 @@ workflow:
           - llm_prompt
           - text
           variable: llm_output
-      height: 120
+      height: 96
       id: parse_json
       position:
         x: 650
@@ -320,7 +399,70 @@ workflow:
       sourcePosition: right
       targetPosition: left
       type: custom
-      width: 244
+      width: 242
+      zIndex: 0
+    - data:
+        break_conditions:
+        - comparison_operator: not empty
+          id: 297ab2ba-80fd-4ef4-b8e0-8be465c696e3
+          value: ''
+          varType: string
+          variable_selector:
+          - loop_retry
+          - image_url
+        desc: 每轮调用智谱生成图片并校验结果；失败则等待7秒后重试，最多5轮；拿到图片地址立即跳出循环
+        logical_operator: and
+        loop_count: 5
+        loop_variables:
+        - id: 04da7031-bc61-4719-a69e-ac504086471a
+          label: image_url
+          value: ''
+          value_type: constant
+          var_type: string
+        - id: 79ca911f-ab91-4100-80d3-346aff6c6f03
+          label: error
+          value: ''
+          value_type: constant
+          var_type: string
+        selected: false
+        start_node_id: loop_retrystart
+        title: 图片生成（校验 + 最多重试5次）
+        type: loop
+      height: 320
+      id: loop_retry
+      position:
+        x: 960
+        y: 180
+      positionAbsolute:
+        x: 960
+        y: 180
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 1540
+      zIndex: 1
+    - data:
+        desc: ''
+        isInLoop: true
+        title: ''
+        type: loop-start
+      draggable: false
+      height: 48
+      id: loop_retrystart
+      parentId: loop_retry
+      position:
+        x: 24
+        y: 68
+      positionAbsolute:
+        x: 984
+        y: 248
+      selectable: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom-loop-start
+      width: 44
+      zIndex: 1002
     - data:
         authorization:
           config: null
@@ -335,6 +477,8 @@ workflow:
         headers: 'Authorization: Bearer {{#env.ZHIPU_API_KEY#}}
 
           Content-Type: application/json'
+        isInLoop: true
+        loop_id: loop_retry
         method: POST
         params: ''
         retry_config:
@@ -346,6 +490,7 @@ workflow:
           max_retries: 1
           retry_interval: 1000
         selected: false
+        ssl_verify: true
         timeout:
           connect: 10
           read: 60
@@ -353,56 +498,246 @@ workflow:
         title: 调用智谱 CogView 生成图片
         type: http-request
         url: https://open.bigmodel.cn/api/paas/v4/images/generations
-      height: 120
+      height: 136
       id: image_gen
+      parentId: loop_retry
       position:
-        x: 960
-        y: 200
+        x: 110
+        y: 48
       positionAbsolute:
-        x: 960
-        y: 200
+        x: 1070
+        y: 228
       selected: false
       sourcePosition: right
       targetPosition: left
       type: custom
-      width: 244
+      width: 242
+      zIndex: 1002
     - data:
-        code: "import json\n\ndef main(http_body: str) -> dict:\n    url = \"\"\n\
-          \    try:\n        data = json.loads(http_body or \"{}\")\n        items\
-          \ = data.get(\"data\") or []\n        if items and isinstance(items, list):\n\
-          \            url = str(items[0].get(\"url\", \"\") or \"\")\n    except\
-          \ Exception:\n        url = \"\"\n    return {\"image_url\": url}"
+        code: "import json\n\n\ndef main(http_body: str, status_code: int) -> dict:\n\
+          \    status = 0\n    try:\n        status = int(status_code)\n    except\
+          \ Exception:\n        status = 0\n    raw = http_body if isinstance(http_body,\
+          \ str) else \"\"\n    url = \"\"\n    error = \"\"\n    data = None\n  \
+          \  try:\n        data = json.loads(raw) if raw else {}\n    except Exception:\n\
+          \        error = \"接口返回不是合法 JSON: \" + raw[:120]\n\n    if data is not None:\n\
+          \        if not isinstance(data, dict):\n            error = error or \"\
+          接口返回结构异常\"\n        else:\n            err_obj = data.get(\"error\")\n \
+          \           if err_obj:\n                if isinstance(err_obj, dict):\n\
+          \                    error = \"智谱接口错误[%s] %s\" % (\n                   \
+          \     str(err_obj.get(\"code\", \"\")),\n                        str(err_obj.get(\"\
+          message\", \"\")),\n                    )\n                else:\n     \
+          \               error = \"智谱接口错误: %s\" % str(err_obj)\n            else:\n\
+          \                items = data.get(\"data\")\n                if isinstance(items,\
+          \ list) and items and isinstance(items[0], dict):\n                    url\
+          \ = str(items[0].get(\"url\", \"\") or \"\").strip()\n                if\
+          \ not url:\n                    error = \"响应中没有图片地址 (HTTP %s)\" % status\n\
+          \            if status and status != 200 and not url and not error:\n  \
+          \              error = \"HTTP 状态码 %s\" % status\n\n    return {\"image_url\"\
+          : url, \"error\": error.strip()}"
         code_language: python3
-        desc: 从 HTTP 响应 JSON 中取 data[0].url
+        desc: 校验 HTTP 状态码 / 智谱错误码 / 是否包含图片 URL，输出 image_url 与 error
+        isInLoop: true
+        loop_id: loop_retry
         outputs:
+          error:
+            type: string
           image_url:
             type: string
         selected: false
-        title: 解析图片地址
+        title: 解析并校验图片结果
         type: code
         variables:
         - value_selector:
           - image_gen
           - body
           variable: http_body
+        - value_selector:
+          - image_gen
+          - status_code
+          variable: status_code
       height: 120
       id: parse_image
+      parentId: loop_retry
       position:
-        x: 1270
+        x: 400
+        y: 48
+      positionAbsolute:
+        x: 1360
+        y: 228
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 1002
+    - data:
+        cases:
+        - case_id: 'true'
+          conditions:
+          - comparison_operator: not empty
+            id: 7a127e0b-c630-49ae-835f-6e20a0d99c20
+            value: ''
+            varType: string
+            variable_selector:
+            - parse_image
+            - image_url
+          logical_operator: and
+        desc: image_url 非空 -> 成功分支；为空 -> 走重试分支
+        isInLoop: true
+        logical_operator: and
+        loop_id: loop_retry
+        selected: false
+        title: 校验：拿到图片了吗
+        type: if-else
+      height: 120
+      id: check_img
+      parentId: loop_retry
+      position:
+        x: 690
+        y: 48
+      positionAbsolute:
+        x: 1650
+        y: 228
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 1002
+    - data:
+        desc: 成功：把 image_url 写入循环变量，下一轮开始前满足跳出条件
+        isInLoop: true
+        items:
+        - input_type: variable
+          operation: over-write
+          value:
+          - parse_image
+          - image_url
+          variable_selector:
+          - loop_retry
+          - image_url
+        loop_id: loop_retry
+        selected: false
+        title: 写回图片地址
+        type: assigner
+        version: '2'
+      height: 86
+      id: assigner_ok
+      parentId: loop_retry
+      position:
+        x: 980
+        y: 10
+      positionAbsolute:
+        x: 1940
+        y: 190
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 1002
+    - data:
+        code: "import time\n\n\ndef main() -> dict:\n    # 智谱限流(1302)后需要冷却，实测间隔 >=\
+          \ 6 秒基本可恢复，这里留 7 秒余量\n    time.sleep(7)\n    return {\"waited\": \"7s\"}"
+        code_language: python3
+        desc: 限流/失败后冷却 7 秒，避免下一轮继续触发 429
+        isInLoop: true
+        loop_id: loop_retry
+        outputs:
+          waited:
+            type: string
+        selected: false
+        title: 等待 7 秒再重试
+        type: code
+        variables: []
+      height: 120
+      id: wait_retry
+      parentId: loop_retry
+      position:
+        x: 980
+        y: 140
+      positionAbsolute:
+        x: 1940
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 1002
+    - data:
+        desc: 失败：把错误信息写入循环变量 error，继续下一轮重试
+        isInLoop: true
+        items:
+        - input_type: variable
+          operation: over-write
+          value:
+          - parse_image
+          - error
+          variable_selector:
+          - loop_retry
+          - error
+        loop_id: loop_retry
+        selected: false
+        title: 记录失败原因
+        type: assigner
+        version: '2'
+      height: 86
+      id: assigner_fail
+      parentId: loop_retry
+      position:
+        x: 1260
+        y: 140
+      positionAbsolute:
+        x: 2220
+        y: 320
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 1002
+    - data:
+        code: "def main(image_url: str, error: str) -> dict:\n    url = (image_url\
+          \ or \"\").strip()\n    if not url:\n        reason = (error or \"\").strip()\
+          \ or \"未返回图片地址\"\n        raise ValueError(\"图片生成失败（已重试5次）: \" + reason)\n\
+          \    return {\"image_url\": url}"
+        code_language: python3
+        desc: 重试完仍无图片地址 -> 抛出异常让工作流失败并写明原因；成功 -> 输出 image_url
+        outputs:
+          image_url:
+            type: string
+        selected: false
+        title: 校验最终结果
+        type: code
+        variables:
+        - value_selector:
+          - loop_retry
+          - image_url
+          variable: image_url
+        - value_selector:
+          - loop_retry
+          - error
+          variable: error
+      height: 120
+      id: check_result
+      position:
+        x: 2560
         y: 200
       positionAbsolute:
-        x: 1270
+        x: 2560
         y: 200
       selected: false
       sourcePosition: right
       targetPosition: left
       type: custom
-      width: 244
+      width: 242
+      zIndex: 0
     - data:
         desc: ''
         outputs:
         - value_selector:
-          - parse_image
+          - check_result
           - image_url
           value_type: string
           variable: image_url
@@ -411,24 +746,25 @@ workflow:
           - prompt
           value_type: string
           variable: prompt
-        selected: true
+        selected: false
         title: 结束
         type: end
-      height: 120
+      height: 115
       id: end
       position:
-        x: 1580
+        x: 2870
         y: 200
       positionAbsolute:
-        x: 1580
+        x: 2870
         y: 200
-      selected: true
+      selected: false
       sourcePosition: right
       targetPosition: left
       type: custom
-      width: 244
+      width: 242
+      zIndex: 0
     viewport:
       x: 0
       y: 0
-      zoom: 0.7
+      zoom: 0.45
   rag_pipeline_variables: []

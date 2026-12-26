@@ -12,13 +12,17 @@
         offline: document.getElementById('offlineBanner'),
         standby: document.getElementById('standbyView'),
         active: document.getElementById('activeView'),
-        greeting: document.getElementById('greeting'),
         connState: document.getElementById('connState'),
+        headerStatus: document.getElementById('headerStatus'),
+        connBadge: document.getElementById('connBadge'),
+        roomChipText: document.getElementById('roomChipText'),
         messages: document.getElementById('roomMessages'),
+        messageList: document.getElementById('roomMessageList'),
+        welcome: document.getElementById('roomWelcome'),
         composer: document.getElementById('roomComposer'),
         input: document.getElementById('roomInput'),
         send: document.getElementById('roomSend'),
-        quickButtons: document.querySelectorAll('.room-quick button'),
+        quickButtons: document.querySelectorAll('.room-quick'),
     };
 
     const token = localStorage.getItem(TOKEN_KEY);
@@ -54,33 +58,80 @@
         el.messages.scrollTop = el.messages.scrollHeight;
     }
 
-    function appendMessage(role, text) {
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function renderRoomContent(text) {
+        let html = escapeHtml(text || '');
+        html = html.replace(/!\[([^\]]*)\]\(((?:\/media\/|https?:\/\/)[^\s)]+)\)/g,
+            function (match, alt, url) {
+                return '<img class="room-image" src="' + url + '" alt="' + alt + '" loading="lazy">';
+            });
+        html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        return html;
+    }
+
+    function syncWelcome() {
+        if (el.welcome) {
+            el.welcome.hidden = el.messageList.children.length > 0;
+        }
+    }
+
+    function createMessageRow(role) {
         const row = document.createElement('div');
-        row.className = 'room-msg ' + role;
-        const bubble = document.createElement('div');
-        bubble.className = 'room-bubble';
-        bubble.textContent = text;
-        row.appendChild(bubble);
-        el.messages.appendChild(row);
-        return bubble;
+        row.className = 'msg ' + (role === 'user' ? 'msg-me' : 'msg-ai');
+
+        const avatar = document.createElement('div');
+        avatar.className = 'avatar ' + (role === 'user' ? 'avatar-me' : 'avatar-ai');
+        avatar.textContent = role === 'user' ? '我' : 'AI';
+
+        const body = document.createElement('div');
+        body.className = 'msg-body';
+
+        const content = document.createElement('div');
+        content.className = 'msg-content' + (role === 'assistant' ? ' markdown' : '');
+
+        body.appendChild(content);
+        row.append(avatar, body);
+        el.messageList.appendChild(row);
+        syncWelcome();
+        return content;
+    }
+
+    function appendMessage(role, text) {
+        const content = createMessageRow(role);
+        if (role === 'assistant') {
+            content.innerHTML = renderRoomContent(text);
+        } else {
+            content.textContent = text;
+        }
+        return content;
     }
 
     function typingBubble() {
-        const bubble = appendMessage('assistant', '');
-        bubble.classList.add('is-typing');
-        const dot1 = document.createElement('span');
-        const dot2 = document.createElement('span');
-        const dot3 = document.createElement('span');
-        bubble.append(dot1, dot2, dot3);
-        return bubble;
+        const content = createMessageRow('assistant');
+        content.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+        return content;
     }
 
     function render(state) {
         const active = !!state.active;
         el.standby.hidden = active;
         el.active.hidden = !active;
+        el.offline.hidden = true;
+        el.connBadge.classList.remove('is-offline');
+        const roomLabel = state.roomNo || (info && info.roomNo) || '--';
+
         if (active) {
-            el.greeting.textContent = state.guestName ? state.guestName + '，您好' : '您好';
+            el.roomChipText.textContent = state.guestName ? state.guestName : '住客';
+            el.connState.textContent = '已连接';
+            el.headerStatus.textContent = '已连接 · 房间 ' + roomLabel;
             if (state.stayId !== activeStayId) {
                 activeStayId = state.stayId;
                 loadMessages();
@@ -89,18 +140,23 @@
             activeStayId = null;
             loadingMessages = false;
             streaming = false;
-            el.messages.innerHTML = '';
+            el.messageList.innerHTML = '';
+            syncWelcome();
             el.input.value = '';
+            autoResize();
             el.input.disabled = false;
-            el.send.disabled = false;
+            updateSendButton();
+            el.roomChipText.textContent = '未入住';
+            el.connState.textContent = '已连接';
+            el.headerStatus.textContent = '已连接 · 房间 ' + roomLabel;
         }
-        el.offline.hidden = true;
-        el.connState.textContent = '已连接 · 房间 ' + (state.roomNo || '--');
     }
 
     function showOffline() {
         el.offline.hidden = false;
         el.connState.textContent = '连接中断，重试中…';
+        el.headerStatus.textContent = '连接中断';
+        el.connBadge.classList.add('is-offline');
     }
 
     function leaveToPair() {
@@ -131,15 +187,12 @@
             if (!res.ok || !result || result.code !== 200) {
                 return;
             }
-            el.messages.innerHTML = '';
+            el.messageList.innerHTML = '';
             const list = result.data || [];
-            if (list.length === 0) {
-                appendMessage('assistant', '您好，我是您的房间助手，可以帮您控制灯光、空调和窗帘。');
-            } else {
-                list.forEach(function (message) {
-                    appendMessage(message.role === 'user' ? 'user' : 'assistant', message.content);
-                });
-            }
+            list.forEach(function (message) {
+                appendMessage(message.role === 'user' ? 'user' : 'assistant', message.content);
+            });
+            syncWelcome();
             scrollBottom();
         } catch (e) {
             // 网络异常时保留现有界面
@@ -155,8 +208,9 @@
         }
         streaming = true;
         el.input.value = '';
+        autoResize();
         el.input.disabled = true;
-        el.send.disabled = true;
+        updateSendButton();
 
         appendMessage('user', value);
         const bubble = typingBubble();
@@ -177,7 +231,6 @@
             }
             if (!res.ok) {
                 const message = await res.text();
-                bubble.classList.remove('is-typing');
                 bubble.textContent = message || ('HTTP ' + res.status);
                 if (res.status === 403) {
                     refresh();
@@ -185,8 +238,8 @@
                 return;
             }
 
-            bubble.classList.remove('is-typing');
-            bubble.textContent = '';
+            bubble.innerHTML = '';
+            let rawText = '';
             const reader = res.body.getReader();
             const decoder = new TextDecoder();
             while (true) {
@@ -196,25 +249,27 @@
                 }
                 const textChunk = decoder.decode(chunk.value, { stream: true });
                 if (textChunk) {
-                    bubble.textContent += textChunk;
+                    rawText += textChunk;
+                    bubble.innerHTML = renderRoomContent(rawText);
                     scrollBottom();
                 }
             }
             const tail = decoder.decode();
             if (tail) {
-                bubble.textContent += tail;
+                rawText += tail;
+                bubble.innerHTML = renderRoomContent(rawText);
             }
-            if (!bubble.textContent) {
+            if (!rawText) {
                 bubble.textContent = '抱歉，我没有听清，请再说一次。';
             }
         } catch (e) {
-            bubble.classList.remove('is-typing');
+            bubble.innerHTML = '';
             bubble.textContent = '网络异常，请稍后再试。';
             showOffline();
         } finally {
             streaming = false;
             el.input.disabled = false;
-            el.send.disabled = false;
+            updateSendButton();
             el.input.focus();
             scrollBottom();
         }
@@ -239,9 +294,32 @@
         }
     }
 
+    function autoResize() {
+        el.input.style.height = 'auto';
+        el.input.style.height = Math.min(el.input.scrollHeight, 180) + 'px';
+    }
+
+    function updateSendButton() {
+        el.send.disabled = streaming || !el.input.value.trim();
+    }
+
     el.composer.addEventListener('submit', function (e) {
         e.preventDefault();
         send(el.input.value);
+    });
+
+    el.input.addEventListener('input', function () {
+        autoResize();
+        updateSendButton();
+    });
+
+    el.input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+            e.preventDefault();
+            if (!streaming) {
+                send(el.input.value);
+            }
+        }
     });
 
     el.quickButtons.forEach(function (button) {

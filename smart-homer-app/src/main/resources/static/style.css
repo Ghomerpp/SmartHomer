@@ -449,8 +449,9 @@ body {
 .msg {
     display: flex;
     gap: 13px;
-    max-width: 780px;
-    margin: 0 auto 26px;
+    width: 100%;
+    max-width: none;
+    margin: 0 0 24px;
     animation: rise .35s cubic-bezier(.22, .8, .3, 1) both;
 }
 .msg-me { flex-direction: row-reverse; }
@@ -466,7 +467,7 @@ body {
 .avatar-ai { background: linear-gradient(135deg, #6a8bff, #4d6bfe); color: #fff; }
 .avatar-me { background: #e6e9ef; color: var(--text-2); }
 
-.msg-body { min-width: 0; max-width: calc(100% - 47px); }
+.msg-body { min-width: 0; max-width: min(78%, 820px); }
 
 .msg-content {
     padding: 11px 17px;
@@ -611,8 +612,8 @@ body {
 }
 
 .composer-box {
-    max-width: 780px;
-    margin: 0 auto;
+    max-width: none;
+    margin: 0;
     display: flex;
     align-items: flex-end;
     gap: 10px;
@@ -664,8 +665,8 @@ body {
 }
 
 .composer-tip {
-    max-width: 780px;
-    margin: 9px auto 0;
+    max-width: none;
+    margin: 9px 0 0;
     text-align: center;
     font-size: 11.5px;
     color: var(--text-3);
@@ -1188,4 +1189,17 @@ button.detail-action:hover:not(:disabled),
     box-shadow: 0 0 0 4px var(--glow-a, rgba(77, 107, 254, .16)),
                 0 10px 28px var(--glow-b, rgba(77, 107, 254, .28));
     transform: translateY(-1px);
+}
+
+.markdown img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: min(100%, 320px);
+    max-height: 320px;
+    object-fit: contain;
+    margin: 10px 0;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: #fff;
 }

@@ -5,20 +5,31 @@ package com.smarthome.ai.common.security;
  */
 public final class DeviceScopeContext {
 
-    private static final ThreadLocal<Long> HOLDER = new ThreadLocal<>();
+    private static final ThreadLocal<Long> ROOM_HOLDER = new ThreadLocal<>();
+    private static final ThreadLocal<Long> HOTEL_HOLDER = new ThreadLocal<>();
 
     private DeviceScopeContext() {
     }
 
     public static void set(Long roomId) {
-        HOLDER.set(roomId);
+        ROOM_HOLDER.set(roomId);
+    }
+
+    public static void set(Long roomId, Long hotelId) {
+        ROOM_HOLDER.set(roomId);
+        HOTEL_HOLDER.set(hotelId);
     }
 
     public static void clear() {
-        HOLDER.remove();
+        ROOM_HOLDER.remove();
+        HOTEL_HOLDER.remove();
     }
 
     public static Long currentRoomId() {
-        return HOLDER.get();
+        return ROOM_HOLDER.get();
+    }
+
+    public static Long currentHotelId() {
+        return HOTEL_HOLDER.get();
     }
 }
